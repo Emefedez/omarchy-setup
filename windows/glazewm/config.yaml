@@ -296,7 +296,7 @@ keybindings:
     bindings: ['lwin+ctrl+q']
   - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe -e btop']
     bindings: ['lwin+ctrl+t', 'lwin+ctrl+h', 'lwin+ctrl+8']
-  - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe -e wsl.exe -- codex']
+  - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe -t "Codex" -e pwsh.exe -NoProfile -NoLogo -NoExit -Command "codex"']
     bindings: ['lwin+ctrl+1']
   - commands: ['shell-exec ms-settings:sound']
     bindings: ['lwin+ctrl+a', 'lwin+ctrl+2']
