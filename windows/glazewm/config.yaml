@@ -93,6 +93,7 @@ window_rules:
   - commands: ['set-floating']
     match:
       - window_process: { equals: 'Taskmgr' }
+      - window_process: { equals: 'TPFanControl' }
       - window_process: { equals: 'CalculatorApp' }
       - window_process: { equals: 'ApplicationFrameHost' }
         window_title: { regex: 'Calculator|Settings' }
@@ -245,9 +246,9 @@ keybindings:
     bindings: ['lwin+backspace', 'alt+backspace']
 
   # Core launchers (Hyprland: RETURN, SHIFT+RETURN, F / SHIFT+B, SHIFT+F, SPACE)
-  - commands: ['shell-exec C:\PROGRA~1\Alacritty\alacritty.exe']
+  - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe']
     bindings: ['lwin+enter', 'alt+enter']
-  - commands: ['shell-exec C:\PROGRA~1\Alacritty\alacritty.exe -e wsl.exe --cd ~']
+  - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe -e wsl.exe --cd ~']
     bindings: ['lwin+shift+enter', 'alt+shift+enter']
   - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --launch-term ps-admin']
     bindings: ['lwin+ctrl+enter', 'alt+ctrl+enter']
