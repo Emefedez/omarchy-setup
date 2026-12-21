@@ -1,0 +1,82 @@
+{
+  // omaplug-menu-start
+  "apps.omaplug": {"icon": "󱓖", "label": "Omaplug", "description": "Manage Omarchy plugins with Omaplug", "aliases": ["omaplug", "plugins"], "action": "omarchy-shell shell toggle omaplug"},
+  // omaplug-menu-end
+
+  "terminal-plain": {"icon":"󰆍","label":"Terminal (not tmux)","aliases":["terminal","shell","plain-terminal"],"description":"Open a plain terminal without attaching to tmux","action":"omarchy-launch-terminal"},
+
+  "setup.transparency": {"icon":"󰏘","label":"Transparency","aliases":["transparency","opacity"],"description":"Set transparency for SUPER + Backspace","action":"omarchy-shell shell toggle m1-max.transparency"},
+
+  // focus-lock-menu-start
+  "focus-lock": {"icon":"󰌾","label":"Focus Lock","aliases":["focus","concentrate","focus-lock"],"description":"Pick apps to lock yourself into, one per workspace, until power off","action":"$HOME/.local/bin/focus-lock prompt"},
+  // focus-lock-menu-end
+
+  // holds-menu-start
+  "setup.holds": {"icon":"󰌾","label":"Package Holds","aliases":["holds","pins","ignorepkg","unlock","qt"],"description":"Pinned packages: why they are held, check for updates, unlock with rollback","action":"$HOME/.local/bin/omarchy-holds-menu"},
+  // holds-menu-end
+
+  "install.aur": {"icon":"󰣇", "label":"AUR", "description":"Install apps: ARM binary, ARM source, then FEX/muvm", "action":"xdg-terminal-exec --app-id=org.omarchy.terminal $HOME/.local/bin/omarchy-aur-install"},
+  "install.aur-cleanup": {"icon":"󰃢","label":"AUR Cleanup","aliases":["aur-clean","clean","cleanup","build-cache"],"description":"Free build files, yay caches, orphans and old package versions; pick items or remove all","action":"omarchy-launch-floating-terminal-with-presentation '$HOME/.local/bin/omarchy-aur-resolve clean'"},
+  "install.x86-x64": {"icon":"󰌒","label":"Install (x86/x64)","description":"Install a portable Linux x86 or x64 app with FEX or Box64","action":"omarchy-launch-floating-terminal-with-presentation 'x86-app pick-install'"},
+  "setup.app-scaling": {"icon":"󰍹","label":"App Scaling","aliases":["scale","scaling","x11-scale","wayland-scale"],"description":"Scale running Wayland and X11/XWayland app classes","action":"$HOME/.local/bin/omarchy-app-scale-menu"},
+  "setup.muvm-resources": {"icon":"󰍛","label":"muvm Resources","aliases":["muvm","vm-memory","vm-vram","page-size"],"description":"Choose RAM and VRAM for Steam ARM and STM32CubeIDE; guest pages remain 4K","action":"$HOME/.local/bin/omarchy-muvm-profile-menu"},
+
+
+  "apps.qemu-vm-manager": {"icon":"󰍹","label":"QEMU VM Manager","aliases":["qemu","vm","ubuntu","windows","win11","windows-arm","vm-manager","isos"],"description":"Choose and manage QEMU VMs (Ubuntu, Windows, etc.), power state, resources, disk size, and ISOs","action":"$HOME/.local/bin/omarchy-qemu-vm-manager"},
+
+  "setup.muvm-governor": {"icon":"󰓅","label":"muvm CPU Boost","aliases":["muvm-governor","muvm-performance","vm-boost","governor"],"description":"Follow the power mode, or always force max CPU clocks while a muvm app is busy","action":"$HOME/.local/bin/omarchy-muvm-governor-menu"},
+  "setup.stlink-server": {"icon":"󱐋","label":"ST-LINK Server","aliases":["stlink","stm32","stlink-server","simulator"],"description":"Start or stop the STM32 ST-LINK server (runs in the muvm VM) and choose auto or manual start","action":"$HOME/.local/bin/omarchy-stlink-server-menu"},
+  "setup.muvm-stop": {"icon":"󰓛","label":"Stop muvm VM","aliases":["muvm-stop","close-vm","kill-vm"],"description":"Close Steam/STM32CubeIDE and shut the muvm VM down","action":"omarchy-launch-floating-terminal-with-presentation '$HOME/.local/bin/omarchy-muvm-stop; sleep 2'"},
+  "setup.muvm-gpu-mode": {
+    "icon": "󰢮",
+    "label": "muvm GPU Mode",
+    "aliases": ["muvm-gpu", "venus", "drm-gpu", "software-gpu"],
+    "description": "Choose GPU mode for Steam and STM32CubeIDE",
+    "action": "$HOME/.local/bin/omarchy-muvm-gpu-menu"
+  },
+
+
+  // aurora-kernel-menu-start
+  "setup.aurora-utility": {"icon":"󰣇","label":"Aurora utility","aliases":["aurora","kernel","kernels","grub","arranque"],"description":"Actualizar Aurora, desinstalar kernels y gestionar el menú de GRUB","action":"xdg-terminal-exec --app-id=org.omarchy.terminal aurora-utility"},
+  "setup.aurora-update": {"icon":"󰚰","label":"Aurora: actualizar kernel","aliases":["aurora-update","actualizar-kernel"],"description":"Elegir versión (con changelog), instalar y guardar el kernel anterior en GRUB","action":"xdg-terminal-exec --app-id=org.omarchy.terminal aurora-utility update"},
+  "setup.kernels": {"icon":"󰆴","label":"Kernels instalados","aliases":["desinstalar-kernel","remove-kernel"],"description":"Ver y desinstalar kernels (siempre queda al menos uno)","action":"xdg-terminal-exec --app-id=org.omarchy.terminal aurora-utility kernels"},
+  "setup.boot-entries": {"icon":"󰍜","label":"Menú de arranque (GRUB)","aliases":["grub","boot","default-kernel"],"description":"Entrada predeterminada, arrancar una vez en otra y reordenar","action":"xdg-terminal-exec --app-id=org.omarchy.terminal aurora-utility boot"},
+  "setup.aurora-displays": {"icon":"󰍹","label":"Aurora: pantallas","aliases":["aurora-display","resolucion","refresh-rate","display-layout"],"description":"Resolución, Hz, escala, mapa de pantallas y diagnóstico DDC/CI","action":"xdg-terminal-exec --app-id=org.omarchy.terminal aurora-utility display"},
+  "setup.aurora-ddc": {"icon":"󰃠","label":"Monitor: brillo y contraste","aliases":["ddc","monitor-brightness","contraste"],"description":"Controles de hardware DDC/CI del monitor externo","action":"aurora-utility ddc"},
+  "setup.aurora-dimming": {"icon":"󰃠","label":"Monitor: brillo por software","aliases":["software-brightness","dimming","brillo"],"description":"Atenuar la imagen del monitor externo y guardar el brillo","action":"aurora-utility dimming"},
+  // aurora-kernel-menu-end
+
+  // lmdeck-menu-start
+  "apps.lmdeck": {"icon":"󰧑","label":"lmdeck","aliases":["lmdeck","llm","models","mlx","ollama","gguf"],"description":"Local models: MLX on the Apple GPU + GGUF, Ollama/OpenAI-compatible server","action":"omarchy-launch-or-focus-tui $HOME/.local/bin/lmdeck"},
+  "setup.lmdeck-server": {"icon":"󰒋","label":"Local LLM Server","aliases":["llm-server","lmdeck-server"],"description":"Toggle the lmdeck model server (port 11434)","action":"$HOME/.local/bin/lmdeck service toggle","checked":"systemctl --user is-active --quiet lmdeck"},
+  // lmdeck-menu-end
+
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "personal.notes" appears under "personal", and "personal" appears on the
+  // root menu. Reuse an existing id to override/extend it.
+  //
+  // Fields:
+  //   icon        Nerd Font glyph shown in the icon column.
+  //   label       Visible row title.
+  //   action      Shell command to run. If omitted, the row is a submenu.
+  //   target      Existing submenu id to open. Use for links/aliases.
+  //   provider    Name of a shell-defined runtime row source (e.g. "fonts").
+  //   aliases     alternate `omarchy menu summon <name>` routes; also searchable.
+  //   description Optional subtitle and extra search text.
+  //   when        Shell condition; hide row when it fails.
+  //   checked     Shell condition; append ✓ when it succeeds.
+  //
+  // Examples:
+  // "personal": {"icon":"","label":"Personal"},
+  // "personal.notes": {"icon":"󰎞","label":"Notes","action":"omarchy-launch-editor ~/notes"},
+  // "personal.files": {"icon":"","label":"Files","action":"uwsm-app -- nautilus ~/Documents"},
+  //
+  // provider can only reference row sources the shell already defines (the
+  // providers map in Menu.qml). Static submenus only need dotted ids.
+  //
+  // Example: replace the default About action by reusing the same id. Existing
+  // fields are kept unless overridden.
+  // "about": {"icon":"","label":"About","action":"omarchy-launch-or-focus-tui \"zsh -c 'fastfetch; read -k 1'\""},
+}

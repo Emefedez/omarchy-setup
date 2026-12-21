@@ -1,0 +1,52 @@
+{
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.cursorBlinking": "smooth",
+  "workbench.view.alwaysShowHeaderActions": true,
+  "workbench.colorTheme": "Tokyo Night",
+  "update.mode": "none",
+  "java.jdt.ls.java.home": "/usr/lib/jvm/java-21-openjdk",
+  "java.configuration.runtimes": [
+    {
+      "name": "JavaSE-21",
+      "path": "/usr/lib/jvm/java-21-openjdk",
+      "default": true
+    },
+    {
+      "name": "JavaSE-27",
+      "path": "$HOME/.local/share/mise/installs/java/27.0.0"
+    }
+  ],
+  "java.import.gradle.java.home": "/usr/lib/jvm/java-21-openjdk",
+  "redhat.telemetry.enabled": false,
+  "editor.wordWrap": "on",
+  "github.copilot.nextEditSuggestions.eagerness": "low",
+  "github.copilot.enable": {
+    "*": false,
+    "plaintext": false,
+    "markdown": false,
+    "scminput": false,
+    "java": false
+  },
+  "editor.fontSize": 20,
+  "git.autofetch": true,
+  "claudeCode.preferredLocation": "panel",
+  "chat.viewSessions.orientation": "stacked",
+  "cmake.environment": {
+    "PATH": "$HOME/.vscode/extensions/stmicroelectronics.stm32cube-ide-build-cmake-1.43.0/resources/cube-cmake/linux:$HOME/.vscode/extensions/stmicroelectronics.stm32cube-ide-core-1.1.0/resources/binaries/linux/aarch64:${env.PATH}"
+  },
+  "debug.allowBreakpointsEverywhere": true,
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "stm32cube-ide-core.enableOfflineMode": false,
+  // CubeMX is a Java app; run it on native ARM Java instead of the x86 ELF,
+  // which FEX cannot run directly on this 16K-page host.
+  "stm32cube-ide-core.configuration.productSTM32CubeMX.executablePath": "$HOME/.local/share/omarchy/app-scale/bin/stm32cubemx",
+  "stm32cube-ide-debug-core.device-manager.StlinkConnectionErrorNotification": false,
+  "inlineChat.defaultModel": "mlx-community/Qwen3-4B-Instruct-2507-4bit (ollama)",
+  "chat.defaultModel": "mlx-community/Qwen3-4B-Instruct-2507-4bit (ollama)",
+  "lmdeck.autoCheck": false,
+  "rCommanderPlay.closeMenusAfterChoice": true,
+  "stlinkAutodebug.simulator.debug": true,
+  "claudeCode.hideOnboarding": true,
+  "claudeCode.allowDangerouslySkipPermissions": true,
+  "claudeCode.useTerminal": true
+}

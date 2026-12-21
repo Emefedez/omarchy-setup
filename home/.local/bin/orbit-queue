@@ -1,0 +1,491 @@
+#!/usr/bin/env python3
+"""orbit-queue: TUI to remove stuck Orbit Store download jobs on a PS5.
+
+Talks to the local ps5upload engine (which must be running and connected to
+the console) and edits Orbit's own queue file, /data/orbit-store/state.json.
+Jobs from any download server can be removed.
+
+  orbit-queue                    open the TUI
+  orbit-queue --restore FILE     put a backed-up state.json back
+
+Re-linking USB jobs: Orbit pins every job to the drive's identity
+(lstat("/mnt/usbN") st_dev/st_ino) and refuses to resume with "Reconnect the
+original destination drive." once the drive is remounted under a new st_dev.
+Neither ps5upload nor Orbit exposes st_dev, so orbit-queue sends a tiny payload
+(payload/orbit-ident.elf, built from payload/main.c next to the backups) to the
+PS5 ELF loader on port 9021; it lstat()s each drive root and writes the result
+to /data/orbit-queue-ident.json. Stale jobs show "!" in the DRIVE column; close
+Orbit and press l to re-link them.
+"""
+import argparse
+import base64
+import curses
+import json
+import os
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+STATE_PATH = "/data/orbit-store/state.json"
+ORBIT_TITLE_ID = "PPSA99177"
+STUCK_STATUSES = {"cancelled", "canceled", "error", "failed"}
+BACKUP_DIR = Path.home() / ".local/share/orbit-queue/backups"
+SETTINGS = Path.home() / ".ps5upload/settings.json"
+IDENT_ELF = Path.home() / ".local/share/orbit-queue/payload/orbit-ident.elf"
+IDENT_OUT = "/data/orbit-queue-ident.json"
+ELFLDR_PORT = 9021
+
+
+class EngineError(Exception):
+    pass
+
+
+def defaults():
+    try:
+        s = json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        s = {}
+    host = s.get("ps5_host", "")
+    return s.get("engine_url", "http://127.0.0.1:19113"), f"{host}:9114" if host else ""
+
+
+class Engine:
+    def __init__(self, url, addr):
+        self.url, self.addr = url.rstrip("/"), addr
+
+    def _call(self, method, path, body=None, query=None):
+        q = {"addr": self.addr, **(query or {})}
+        url = f"{self.url}{path}?{urllib.parse.urlencode(q)}"
+        data, headers = None, {}
+        if body is not None:
+            data = json.dumps({"addr": self.addr, **body}).encode()
+            headers["content-type"] = "application/json"
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read() or b"{}")
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read()).get("error", e.reason)
+            except ValueError:
+                msg = e.reason
+            raise EngineError(f"{path}: {msg}") from None
+        except urllib.error.URLError as e:
+            raise EngineError(f"cannot reach ps5upload engine at {self.url} ({e.reason}); is ps5upload running?") from None
+
+    def read(self, path, max_bytes=4 << 20):
+        r = self._call("POST", "/api/ps5/fs/read-preview", {"path": path, "max_bytes": max_bytes})
+        raw = base64.b64decode(r["base64"])
+        if len(raw) < r.get("size", len(raw)):
+            raise EngineError(f"{path} is larger than {max_bytes} bytes; refusing a partial read")
+        return raw
+
+    def write(self, path, raw):
+        r = self._call("POST", "/api/ps5/fs/write-bytes",
+                       {"path": path, "bytes_b64": base64.b64encode(raw).decode(), "create_only": False})
+        if not r.get("ok"):
+            raise EngineError(f"write {path} failed: {r.get('err')}")
+
+    def delete(self, path):
+        return self._call("POST", "/api/ps5/fs/delete", {"path": path}).get("ok", False)
+
+    def list_dir(self, path):
+        return self._call("GET", "/api/ps5/list-dir", query={"path": path}).get("entries", [])
+
+    def drive_ids(self):
+        """Run the orbit-ident payload; return {root: (device, inode)} for mounted drive roots."""
+        try:
+            elf = IDENT_ELF.read_bytes()
+        except OSError:
+            raise EngineError(f"{IDENT_ELF} is missing; run make in {IDENT_ELF.parent}") from None
+        self.delete(IDENT_OUT)
+        host = self.addr.rsplit(":", 1)[0]
+        try:
+            with socket.create_connection((host, ELFLDR_PORT), timeout=10) as s:
+                s.sendall(elf)
+        except OSError as e:
+            raise EngineError(f"PS5 ELF loader not reachable on {host}:{ELFLDR_PORT} ({e})") from None
+        for _ in range(20):
+            time.sleep(0.5)
+            try:
+                found = json.loads(self.read(IDENT_OUT))
+                break
+            except (EngineError, KeyError, ValueError):
+                continue
+        else:
+            raise EngineError("the orbit-ident payload produced no result")
+        self.delete(IDENT_OUT)
+        # An empty /mnt/usbN directory shares /mnt's st_dev; Orbit treats it as unplugged.
+        base = found.pop("/mnt", {}).get("device")
+        return {root: (v["device"], v["inode"]) for root, v in found.items() if v["device"] != base}
+
+    def orbit_running(self):
+        procs = self._call("GET", "/api/ps5/process/list").get("processes", [])
+        return any(p.get("title_id") == ORBIT_TITLE_ID or "orbit" in p.get("name", "").lower() for p in procs)
+
+    def load_state(self):
+        raw = self.read(STATE_PATH)
+        try:
+            return raw, json.loads(raw)
+        except ValueError:
+            raise EngineError(f"{STATE_PATH} is not valid JSON") from None
+
+
+def job_url(job):
+    return (job.get("release") or {}).get("url", "")
+
+
+def job_host(job):
+    return urllib.parse.urlparse(job_url(job)).netloc or "?"
+
+
+def is_stuck(job):
+    return job.get("status", "").lower() in STUCK_STATUSES
+
+
+def is_usb(job):
+    return str(job.get("root", "")).startswith("/mnt/")
+
+
+def drive_id(job):
+    return str(job.get("device", "")), str(job.get("inode", ""))
+
+
+def is_stale(job, live):
+    """True when Orbit would refuse this USB job: its drive is plugged in under a different identity."""
+    return is_usb(job) and job.get("root") in live and drive_id(job) != live[job["root"]]
+
+
+def drive_label(job, live):
+    if not is_usb(job):
+        return job.get("storageId") or "internal"
+    flag = "!" if is_stale(job, live) else ""
+    return f"{job.get('storageId', '?')}#{job.get('device', '?')}{flag}"
+
+
+def relink_jobs(state, ids, live):
+    """Set jobs in ids to their root's live identity; returns how many changed."""
+    changed = 0
+    for job in state.get("jobs", []):
+        if job.get("id") in ids and job.get("root") in live:
+            job["device"], job["inode"] = live[job["root"]]
+            changed += 1
+    return changed
+
+
+def fmt_size(n):
+    for unit in ("B", "K", "M", "G", "T"):
+        if abs(n) < 1024 or unit == "T":
+            return f"{n}B" if unit == "B" else f"{n:.1f}{unit}"
+        n /= 1024
+
+
+def remove_jobs(eng, raw, state, targets, delete_partial, log):
+    """Back up, rewrite state.json without targets, verify, optionally delete .part files."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    backup = BACKUP_DIR / f"state-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    backup.write_bytes(raw)
+    eng.write(STATE_PATH + ".orbitq-bak", raw)
+
+    drop = {j.get("id") for j in targets}
+    state["jobs"] = [j for j in state.get("jobs", []) if j.get("id") not in drop]
+    eng.write(STATE_PATH, json.dumps(state, separators=(",", ":"), ensure_ascii=False).encode())
+
+    time.sleep(2)
+    _, after = eng.load_state()
+    back = [j.get("id") for j in after.get("jobs", []) if j.get("id") in drop]
+    if back:
+        log(f"{len(back)} job(s) came back: Orbit rewrote its state. Close Orbit and retry. Backup: {backup}")
+        return
+
+    msg = f"Removed {len(drop)} job(s). Backup: {backup}"
+    if delete_partial:
+        deleted = 0
+        for j in targets:
+            if not j.get("path"):
+                continue
+            part = j["path"] + ".part"
+            names = {e["name"] for e in eng.list_dir(os.path.dirname(part))}
+            if os.path.basename(part) in names and eng.delete(part):
+                deleted += 1
+        msg += f"; deleted {deleted} partial file(s)"
+    log(msg)
+
+
+class App:
+    def __init__(self, scr, eng):
+        self.scr, self.eng = scr, eng
+        self.raw, self.state, self.jobs = b"", {}, []
+        self.cursor, self.marked = 0, set()
+        self.delete_partial = False
+        self.orbit_up = None
+        self.live = {}
+        self.msg, self.msg_err = "", False
+
+    # ---- data -----------------------------------------------------------
+    def refresh(self):
+        self.status("Loading queue from PS5...")
+        try:
+            self.raw, self.state = self.eng.load_state()
+            self.orbit_up = self.eng.orbit_running()
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        self.jobs = self.state.get("jobs", [])
+        ids = {j.get("id") for j in self.jobs}
+        self.marked &= ids
+        self.cursor = min(self.cursor, max(len(self.jobs) - 1, 0))
+        msg = f"{len(self.jobs)} job(s) in Orbit's queue"
+        if any(is_usb(j) for j in self.jobs):
+            self.status("Reading USB drive identities...")
+            try:
+                self.live = self.eng.drive_ids()
+            except EngineError as e:
+                self.live = {}
+                self.flash(f"{msg}; drive check failed: {e}", err=True)
+                return
+            stale = sum(is_stale(j, self.live) for j in self.jobs)
+            if stale:
+                msg += f"; {stale} USB job(s) linked to an old drive identity (!), press l to fix"
+        self.flash(msg)
+
+    # ---- drawing --------------------------------------------------------
+    def flash(self, msg, err=False):
+        self.msg, self.msg_err = msg, err
+
+    def status(self, msg):
+        self.flash(msg)
+        self.draw()
+
+    def put(self, y, x, text, attr=0):
+        h, w = self.scr.getmaxyx()
+        if 0 <= y < h and x < w:
+            self.scr.addnstr(y, x, text, max(w - x - 1, 0), attr)
+
+    def draw(self):
+        s = self.scr
+        s.erase()
+        h, w = s.getmaxyx()
+        orbit = {None: "?", True: "RUNNING", False: "closed"}[self.orbit_up]
+        self.put(0, 0, " Orbit queue ".ljust(w), curses.A_REVERSE | curses.A_BOLD)
+        self.put(1, 1, f"PS5 {self.eng.addr}   All download servers", 0)
+        self.put(2, 1, "Orbit app: ")
+        self.put(2, 12, orbit, curses.color_pair(3 if self.orbit_up else 2) | curses.A_BOLD)
+        self.put(2, 24, f"Delete .part files: {'ON' if self.delete_partial else 'off'}")
+
+        hdr = f"    {'STATUS':<11} {'PROGRESS':>17}  {'DRIVE':<10} {'SERVER':<18} TITLE"
+        self.put(4, 0, hdr.ljust(w), curses.A_UNDERLINE)
+        top = 5
+        rows = h - top - 3
+        start = max(0, self.cursor - rows + 1)
+        for i, j in enumerate(self.jobs[start:start + rows]):
+            idx = start + i
+            mark = "[x]" if j.get("id") in self.marked else "[ ]"
+            prog = f"{fmt_size(j.get('received', 0))}/{fmt_size(j.get('total', 0))}"
+            line = (f"{mark} {j.get('status', '?'):<11} {prog:>17}  {drive_label(j, self.live)[:10]:<10} "
+                    f"{job_host(j)[:18]:<18} {j.get('title', '')}")
+            attr = 0
+            if is_stuck(j):
+                attr |= curses.color_pair(3)
+            if idx == self.cursor:
+                attr |= curses.A_REVERSE
+            self.put(top + i, 0, line.ljust(w), attr)
+        if not self.jobs:
+            self.put(top, 2, "(queue is empty)", curses.A_DIM)
+
+        if self.msg:
+            self.put(h - 2, 1, self.msg, curses.color_pair(3 if self.msg_err else 2))
+        keys = " ↑↓ move  space mark  a mark stuck  d remove  l re-link USB  p .part files  r refresh  q quit"
+        self.put(h - 1, 0, keys.ljust(w), curses.A_REVERSE)
+        s.refresh()
+
+    # ---- prompts --------------------------------------------------------
+    def confirm(self, prompt):
+        h, w = self.scr.getmaxyx()
+        self.put(h - 2, 0, " " * (w - 1))
+        self.put(h - 2, 1, prompt, curses.color_pair(3) | curses.A_BOLD)
+        self.scr.refresh()
+        return self.scr.getch()
+
+    # ---- actions --------------------------------------------------------
+    def toggle(self):
+        if not self.jobs:
+            return
+        j = self.jobs[self.cursor]
+        self.marked ^= {j.get("id")}
+
+    def mark_stuck(self):
+        ids = {j.get("id") for j in self.jobs if is_stuck(j)}
+        self.marked |= ids
+        self.flash(f"Marked {len(ids)} stuck job(s)")
+
+    def remove(self):
+        targets = [j for j in self.jobs if j.get("id") in self.marked]
+        if not targets and self.jobs:
+            targets = [self.jobs[self.cursor]]
+        if not targets:
+            self.flash("Nothing to remove: queue is empty.", err=True)
+            return
+        try:
+            running = self.eng.orbit_running()
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        self.orbit_up = running
+        if running:
+            k = self.confirm("Orbit is running and may overwrite the queue. Close it on the PS5 first. "
+                             "[f] write anyway, any other key cancels")
+            if k not in (ord("f"), ord("F")):
+                self.flash("Cancelled.")
+                return
+        extra = " and their .part files" if self.delete_partial else ""
+        if self.confirm(f"Remove {len(targets)} job(s){extra}? [y/N]") not in (ord("y"), ord("Y")):
+            self.flash("Cancelled.")
+            return
+        self.status("Writing queue...")
+        try:
+            # Re-read right before writing so we don't clobber changes made since the last refresh.
+            raw, state = self.eng.load_state()
+            ids = {j.get("id") for j in targets}
+            live = [j for j in state.get("jobs", []) if j.get("id") in ids]
+            remove_jobs(self.eng, raw, state, live, self.delete_partial, self.flash)
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        self.marked.clear()
+        msg, err = self.msg, self.msg_err
+        self.refresh()
+        self.flash(msg, err)
+
+    def relink(self):
+        """Point USB jobs (marked ones, else every stale one) at their drive's live identity."""
+        marked = [j for j in self.jobs if j.get("id") in self.marked and is_usb(j)]
+        if self.marked and not marked:
+            self.flash("No USB jobs are marked (USB destinations are under /mnt).", err=True)
+            return
+        self.status("Reading USB drive identities...")
+        try:
+            self.live = self.eng.drive_ids()
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        unplugged = sorted({j.get("root") for j in marked if j.get("root") not in self.live})
+        if unplugged:
+            self.flash(f"{', '.join(unplugged)} not mounted on the PS5. Plug the drive into the same "
+                       "slot it was in when the download was queued.", err=True)
+            return
+        usb = [j for j in (marked or self.jobs) if is_stale(j, self.live)]
+        if not usb:
+            self.flash("All USB jobs already match their drive's current identity.")
+            return
+        try:
+            running = self.eng.orbit_running()
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        self.orbit_up = running
+        if running:
+            if self.confirm("Orbit is running and may overwrite the queue. "
+                            "[f] re-link anyway, any other key cancels") not in (ord("f"), ord("F")):
+                self.flash("Cancelled.")
+                return
+        roots = sorted({j["root"] for j in usb})
+        details = ", ".join(f"{r} device {self.live[r][0]} inode {self.live[r][1]}" for r in roots)
+        if self.confirm(f"Re-link {len(usb)} USB job(s) to {details}? [y/N]") not in (ord("y"), ord("Y")):
+            self.flash("Cancelled.")
+            return
+        self.status("Re-linking queue...")
+        try:
+            # Re-read right before writing so we don't clobber changes made since the last refresh.
+            raw, state = self.eng.load_state()
+            ids = {j.get("id") for j in usb}
+            changed = relink_jobs(state, ids, self.live)
+            if not changed:
+                self.flash("Marked jobs were no longer in the live queue.", err=True)
+                return
+            BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+            backup = BACKUP_DIR / f"state-{time.strftime('%Y%m%d-%H%M%S')}.json"
+            backup.write_bytes(raw)
+            self.eng.write(STATE_PATH + ".orbitq-bak", raw)
+            self.eng.write(STATE_PATH, json.dumps(state, separators=(",", ":"), ensure_ascii=False).encode())
+            time.sleep(2)
+            _, after = self.eng.load_state()
+            if any(is_stale(j, self.live) for j in after.get("jobs", []) if j.get("id") in ids):
+                self.flash(f"Orbit rewrote the queue; re-link did not stick. Close Orbit and retry. "
+                           f"Backup: {backup}", err=True)
+                return
+            self.flash(f"Re-linked {changed} USB job(s); open Orbit and resume them. Backup: {backup}")
+        except EngineError as e:
+            self.flash(str(e), err=True)
+            return
+        self.marked.clear()
+        msg, err = self.msg, self.msg_err
+        self.refresh()
+        self.flash(msg, err)
+
+    def run(self):
+        curses.curs_set(0)
+        curses.use_default_colors()
+        curses.init_pair(2, curses.COLOR_GREEN, -1)
+        curses.init_pair(3, curses.COLOR_YELLOW, -1)
+        self.refresh()
+        while True:
+            self.draw()
+            k = self.scr.getch()
+            if k in (ord("q"), 27):
+                return
+            if k in (curses.KEY_UP, ord("k")):
+                self.cursor = max(self.cursor - 1, 0)
+            elif k in (curses.KEY_DOWN, ord("j")):
+                self.cursor = min(self.cursor + 1, max(len(self.jobs) - 1, 0))
+            elif k == ord(" "):
+                self.toggle()
+                self.cursor = min(self.cursor + 1, max(len(self.jobs) - 1, 0))
+            elif k == ord("a"):
+                self.mark_stuck()
+            elif k == ord("d"):
+                self.remove()
+            elif k == ord("l"):
+                self.relink()
+            elif k == ord("p"):
+                self.delete_partial = not self.delete_partial
+            elif k == ord("r"):
+                self.refresh()
+
+
+def restore(eng, path):
+    raw = Path(path).read_bytes()
+    json.loads(raw)
+    if eng.orbit_running():
+        sys.exit("Orbit is running; close it on the PS5 first.")
+    eng.write(STATE_PATH, raw)
+    print(f"restored {STATE_PATH} from {path}")
+
+
+def main():
+    engine_url, addr = defaults()
+    ap = argparse.ArgumentParser(description="TUI to remove stuck Orbit Store download jobs on a PS5.")
+    ap.add_argument("--engine", default=engine_url, help=f"ps5upload engine URL (default {engine_url})")
+    ap.add_argument("--addr", default=addr, help=f"PS5 payload address (default {addr or 'from ps5upload settings'})")
+    ap.add_argument("--restore", metavar="FILE", help="write a backed-up state.json back to the console")
+    args = ap.parse_args()
+    if not args.addr:
+        sys.exit("no PS5 address; pass --addr IP:9114")
+    eng = Engine(args.engine, args.addr)
+    try:
+        if args.restore:
+            restore(eng, args.restore)
+        else:
+            curses.wrapper(lambda scr: App(scr, eng).run())
+    except EngineError as e:
+        sys.exit(f"error: {e}")
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

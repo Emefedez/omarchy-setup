@@ -1,0 +1,6 @@
+# Paths (relative to $HOME) that belong to this machine. Captured into home/ by capture.sh, or imported
+# from ~/pre-reset-*/ after a reset, then installed by the device component.
+.config/easyeffects
+.local/share/easyeffects
+.config/autostart/com.github.wwmm.easyeffects.desktop
+.config/hypr/monitors.lua

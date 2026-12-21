@@ -1,0 +1,8 @@
+// Spanish (Spain) with the two ISO keys placed as on this Apple keyboard.
+default partial alphanumeric_keys
+xkb_symbols "basic" {
+    include "es(basic)"
+    name[Group1] = "Spanish (Apple ISO keycaps)";
+    key <TLDE> { [ less, greater, bar, brokenbar ] };
+    key <LSGT> { [ masculine, ordfeminine, backslash, backslash ] };
+};

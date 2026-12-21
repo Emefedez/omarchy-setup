@@ -1,0 +1,38 @@
+{
+  "mainView": "settings",
+  "threadAppearances": {},
+  "draftProvider": "codex",
+  "draftProviderInstanceId": "opencode",
+  "draftModel": "gpt-5.4",
+  "draftRuntimeMode": "full-access",
+  "draftInteractionMode": "default",
+  "diffOpen": false,
+  "diffView": "unified",
+  "selectedProjectId": "29280282-82e2-416b-9e46-221b231d0c3d",
+  "selectedThreadId": "ab0c61a1-e6b9-4d78-a4c4-1565fb8dc126",
+  "expandedProjectIds": [
+    "29280282-82e2-416b-9e46-221b231d0c3d"
+  ],
+  "appSettings": {
+    "theme": "system",
+    "claudeBinaryPath": "",
+    "codexBinaryPath": "",
+    "codexHomePath": "",
+    "defaultThreadEnvMode": "local",
+    "confirmThreadArchive": false,
+    "confirmThreadDelete": true,
+    "autoOpenPlanSidebar": true,
+    "diffIgnoreWhitespace": true,
+    "diffWordWrap": false,
+    "enableAssistantStreaming": false,
+    "timestampFormat": "locale",
+    "sidebarProjectSortOrder": "manual",
+    "sidebarThreadSortOrder": "updated_at",
+    "sidebarThreadPreviewCount": 6,
+    "favorites": [],
+    "providerModelPreferences": {},
+    "dismissedProviderUpdateNotificationKeys": [],
+    "customCodexModels": [],
+    "customClaudeModels": []
+  }
+}

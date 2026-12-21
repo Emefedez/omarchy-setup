@@ -1,0 +1,8 @@
+[sie][Filter#0]
+bypass=true
+
+[soe][Filter#0]
+frequency=140
+outputGain=10
+slope=2
+type=1

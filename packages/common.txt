@@ -1,0 +1,54 @@
+# Extra packages on every machine (Omarchy's own set is installed by Omarchy).
+# Editors, shells, terminals
+neovim
+fish
+ghostty
+visual-studio-code-bin
+# Build and dev
+git-lfs
+cmake
+meson
+ninja
+python-pip
+python-numpy
+python-markdown
+python-pillow
+tk
+jdk21-openjdk
+maven
+r
+parallel
+perf
+# Network and debugging
+nmap
+tcpdump
+openbsd-netcat
+net-tools
+openssh
+sshpass
+socat
+# Tools used by my scripts and plugins
+jq
+rsync
+libarchive
+inotify-tools
+ddcutil
+grim
+wl-clipboard
+pkgconf
+wayland
+wayland-protocols
+psmisc
+# VMs (QEMU VM Manager, guest kits)
+swtpm
+virtiofsd
+virt-viewer
+# Embedded
+openocd
+# Apps
+flatpak
+flatseal
+vulkan-tools
+glmark2
+vkmark
+terminus-font

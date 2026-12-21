@@ -1,0 +1,97 @@
+#!/bin/bash
+set -euo pipefail
+
+MONITORS="$HOME/.config/hypr/monitors.lua"
+clients=$(hyprctl clients -j 2>/dev/null || printf '[]')
+
+summarize_clients() {
+  local mode="$1" want=false names
+  [[ $mode == x11 ]] && want=true
+  names=$(jq -r --argjson want "$want" '
+    [.[] | select(.mapped == true and .xwayland == $want)
+      | (.initialClass // .class // "") | select(length > 0)]
+    | unique | if length == 0 then "None detected" else join(", ") end
+  ' <<<"$clients")
+  if (( ${#names} > 72 )); then printf '%s…' "${names:0:71}"; else printf '%s' "$names"; fi
+}
+
+current_wayland_scale() {
+  hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .scale' | awk '{printf "%g", $1}'
+}
+
+current_x11_scale() {
+  sed -nE 's/^local omarchy_gdk_scale = ([0-9]+).*/\1/p' "$MONITORS" | head -n1
+}
+
+set_x11_scale() {
+  local scale="$1"
+  sed -i -E "s/^local omarchy_gdk_scale = .*/local omarchy_gdk_scale = $scale/" "$MONITORS"
+  hyprctl setenv GDK_SCALE "$scale" >/dev/null
+  notify-send "X11 app scale: ${scale}×" "Saved. Restart an X11/XWayland GTK app to apply it."
+}
+
+set_wayland_scale() {
+  local scale="$1" x11_scale
+  x11_scale=$(current_x11_scale)
+  omarchy-hyprland-monitor-scaling "$scale"
+  if [[ -n $x11_scale ]]; then
+    sed -i -E "s/^local omarchy_gdk_scale = .*/local omarchy_gdk_scale = $x11_scale/" "$MONITORS"
+    hyprctl setenv GDK_SCALE "$x11_scale" >/dev/null
+  fi
+  notify-send "Wayland scale: $(current_wayland_scale)×" "Applied to the focused monitor and saved."
+}
+
+input_scale() {
+  local prompt="$1" initial="$2" selection_file done_file options_json payload value
+  selection_file=$(mktemp)
+  done_file=$(mktemp)
+  rm -f "$done_file"
+  trap 'rm -f "$selection_file" "$done_file"' RETURN
+  payload=$(perl -MJSON::PP=encode_json -e '
+    print encode_json({mode=>"input",prompt=>$ARGV[0],initialValue=>$ARGV[1],selectionFile=>$ARGV[2],doneFile=>$ARGV[3]})
+  ' "$prompt" "$initial" "$selection_file" "$done_file")
+  omarchy-shell shell summon omarchy.menu "$payload" >/dev/null
+  while [[ ! -e $done_file ]]; do sleep 0.05; done
+  [[ -s $selection_file ]] || return 1
+  value=$(<"$selection_file")
+  value=${value//×/}
+  value=${value//X/}
+  value=${value//x/}
+  if [[ ! $value =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+    notify-send "App scaling" "Enter a number such as 1, 1.5, or 2."
+    return 1
+  fi
+  awk -v v="$value" 'BEGIN { if (v >= 0.5 && v <= 4.0) exit 0; exit 1 }' || {
+    notify-send "App scaling" "Scale must be between 0.5× and 4×."; return 1;
+  }
+  printf '%s' "$value"
+}
+
+wayland_apps=$(summarize_clients wayland)
+x11_apps=$(summarize_clients x11)
+wayland_scale=$(current_wayland_scale)
+x11_scale=$(current_x11_scale)
+
+# omarchy-menu-select requires literal tab separators, not backslash-t text.
+wayland_row="󰖲"$'\t'"Wayland apps"$'\t'"Current ${wayland_scale}× · ${wayland_apps}"
+x11_row="󰆍"$'\t'"X11 / XWayland apps"$'\t'"Current ${x11_scale:-?}× · ${x11_apps}"
+choice=$(omarchy-menu-select "App scaling" "$wayland_row" "$x11_row" -- --width 720)
+choice=${choice%%$'\t'*}
+
+case "$choice" in
+  "Wayland apps")
+    scale=$(input_scale "Scale:" "${wayland_scale:-1}")
+    set_wayland_scale "$scale"
+    ;;
+  "X11 / XWayland apps")
+    scale=$(input_scale "Scale:" "${x11_scale:-1}")
+    if [[ $scale == *.* ]]; then
+      notify-send "X11 app scale" "X11 GDK scale must be a whole number (1–4)."; exit 1
+    fi
+    set_x11_scale "$scale"
+    ;;
+  *)
+    notify-send "App scaling" "No scaling mode was selected."
+    exit 1
+    ;;
+esac

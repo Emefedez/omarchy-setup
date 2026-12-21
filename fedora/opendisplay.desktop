@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=OpenDisplay
+Exec=sh -c "exec python3 ~/Work/opendisplay-gui/opendisplay-gui.py"
+Categories=Utility;

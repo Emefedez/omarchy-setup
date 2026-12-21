@@ -1,0 +1,204 @@
+{
+  "device_name": "Spotifast",
+  "bitrate": 320,
+  "normalisation": false,
+  "autoplay": true,
+  "gapless": true,
+  "audio_backend": null,
+  "audio_device": null,
+  "audio_buffer_ms": 100,
+  "audio_cache": true,
+  "audio_cache_mb": 1024,
+  "theme": "system",
+  "language": "system",
+  "custom_theme": null,
+  "system_theme_cache": {
+    "filename": "omarchy.json",
+    "palette": {
+      "dark": true,
+      "window": [
+        26,
+        27,
+        38,
+        255
+      ],
+      "panel": [
+        30,
+        32,
+        43,
+        255
+      ],
+      "surface": [
+        37,
+        39,
+        52,
+        255
+      ],
+      "surface_hover": [
+        43,
+        45,
+        59,
+        255
+      ],
+      "surface_active": [
+        52,
+        54,
+        70,
+        255
+      ],
+      "outline": [
+        55,
+        57,
+        73,
+        255
+      ],
+      "text": [
+        169,
+        177,
+        214,
+        255
+      ],
+      "secondary": [
+        126,
+        132,
+        161,
+        255
+      ],
+      "dim": [
+        98,
+        102,
+        126,
+        255
+      ],
+      "accent": [
+        122,
+        162,
+        247,
+        255
+      ],
+      "accent_hover": [
+        129,
+        164,
+        242,
+        255
+      ],
+      "on_accent": [
+        26,
+        27,
+        38,
+        255
+      ],
+      "danger": [
+        247,
+        118,
+        142,
+        255
+      ],
+      "warning": [
+        224,
+        175,
+        104,
+        255
+      ],
+      "overlay": [
+        34,
+        39,
+        46,
+        255
+      ],
+      "shadow": [
+        0,
+        0,
+        0,
+        140
+      ]
+    }
+  },
+  "home": {
+    "made_for_you": {
+      "visible": true
+    },
+    "recommendations": {
+      "visible": true
+    }
+  },
+  "accent_from_art": true,
+  "player_bar_vis": "off",
+  "volume": 53083,
+  "sidebar_visible": true,
+  "art_expanded": true,
+  "sidebar_compact": false,
+  "sidebar_grid": false,
+  "sidebar_width": 250.0,
+  "lyrics_width": 360.0,
+  "queue_width": 360.0,
+  "tracklist_compact": false,
+  "middle_click_autoscroll": false,
+  "search_history": [
+    "lip combo",
+    "hast",
+    "hasat",
+    "playa del ingles",
+    "yukipoyo",
+    "yukipouo",
+    "pyo_ngy",
+    "pyo_gy",
+    "pyo",
+    "hoy la noche se acaba",
+    "how la",
+    "golf"
+  ],
+  "show_shortcut_hints": true,
+  "web_client_id": "ef552b45942e449d93f497e246e68c03",
+  "personal_app_nudge_at": null,
+  "personal_app_intro_seen": true,
+  "playback_authorized": true,
+  "keep_playing_in_background": true,
+  "check_for_updates": true,
+  "download_updates_automatically": false,
+  "pinned_contexts": [],
+  "liked_songs_pinned": true,
+  "sidebar_order": [],
+  "library_sort": {},
+  "zoom": 1.0,
+  "winamp_window": false,
+  "winamp_show_taskbar": true,
+  "custom_titlebar": false,
+  "skin": null,
+  "random_skin": false,
+  "skin_scale": null,
+  "winamp_on_top": false,
+  "vis": "bars",
+  "playlist_open": true,
+  "playlist_height": 174,
+  "eq_open": true,
+  "eq_on": true,
+  "eq_preamp_db": 0.91856956,
+  "eq_bands_db": [
+    0.0,
+    0.0,
+    8.0,
+    5.6,
+    5.6,
+    5.6,
+    3.2,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "balance": 0.08235681,
+  "mono": false,
+  "playlist_shaded": false,
+  "eq_shaded": false,
+  "winamp_shaded": false,
+  "milkdrop_open": false,
+  "milkdrop_seconds": 10,
+  "milkdrop_fps": 120,
+  "milkdrop_screen_hz": 120,
+  "milkdrop_scale": 1,
+  "milkdrop_fullscreen": false,
+  "milkdrop_size": [
+    1506.0,
+    945.0
+  ]
+}

@@ -1,0 +1,8 @@
+# Chromium extensions installed by the browser-extensions component (Chrome Web Store ids).
+# id | name
+dabpnahpcemkfbgfbmegmncjllieilai | Showdex
+ddkjiahejlhfcafbddmgiahcphecmpfh | uBlock Origin Lite
+fcoeoabgfenejglbffodgkkbkcdhcgfn | Claude
+gmehookibnphigonphocphhcepbijeen | Picture in Picture - floating video player
+jpbjcnkcffbooppibceonlgknpkniiff | Global Speed - Video Speed Control
+# unpacked (load by hand): /home/m1-max/Work/dlps-client-ps5/tools/send-to-ps5

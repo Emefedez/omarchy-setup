@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=CyberChef
+Comment=CyberChef
+Exec=omarchy-launch-webapp "https://gchq.github.io/CyberChef/"
+Terminal=false
+Type=Application
+Icon=cyberchef
+StartupNotify=true

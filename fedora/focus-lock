@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case ${1:-prompt} in
+  prompt)
+    choice=$(hyprctl -j clients | jq -r '.[] | select(.mapped and .workspace.id>0) | "\(.address)  \(.title)"' | fuzzel -d -p 'Focus for 25 min > ')
+    addr=${choice%% *}
+    [[ $addr =~ ^0x[0-9a-fA-F]+$ ]] || exit 1
+    hyprctl eval "focus_lock.start({trial_seconds=1500, addresses='$addr'})" ;;
+  power)
+    [[ $(printf 'Cancel\nPower off\n' | fuzzel -d) == 'Power off' ]] && systemctl poweroff ;;
+  status) hyprctl eval 'if not focus_lock.active() then error("idle") end' | grep -qx ok && echo Focused || echo Focus ;;
+esac

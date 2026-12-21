@@ -1,0 +1,307 @@
+# Omarchy-inspired GlazeWM v3 configuration for Windows LTSC
+# Mirrors fedora/hyprland.lua shortcuts, home/.config/hypr/looknfeel.lua compact
+# gaps (1px), Tokyo Night theme (omarchy-look.conf), and ported utilities.
+#
+# Modifier note: defaults to `alt` so Windows LTSC's built-in Win+* shortcuts
+# keep working cleanly. Replace `alt+` with `lwin+` if you want pure Super keys.
+# Helper scripts are deployed to %USERPROFILE%\.config\omarchy-setup\.
+
+general:
+  startup_commands:
+    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --daemon'
+    - 'shell-exec %APPDATA%\AltSnap\AltSnap.exe'
+  shutdown_commands:
+    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --stop'
+  config_reload_commands: []
+  focus_follows_cursor: true
+  toggle_workspace_on_refocus: false
+
+  cursor_jump:
+    enabled: true
+    trigger: 'monitor_focus'
+
+  hide_method: 'cloak'
+  show_all_in_taskbar: false
+
+gaps:
+  scale_with_dpi: true
+  inner_gap: '1px'
+  outer_gap:
+    top: '1px'
+    right: '1px'
+    bottom: '1px'
+    left: '1px'
+
+window_effects:
+  focused_window:
+    border:
+      enabled: false
+      color: '#7aa2f7'
+    hide_title_bar:
+      enabled: false
+    corner_style:
+      enabled: true
+      style: 'square'
+  other_windows:
+    border:
+      enabled: false
+      color: '#414868'
+    hide_title_bar:
+      enabled: false
+    corner_style:
+      enabled: true
+      style: 'square'
+
+window_behavior:
+  initial_state: 'tiling'
+  state_defaults:
+    floating:
+      centered: true
+      shown_on_top: false
+    fullscreen:
+      maximized: false
+      shown_on_top: false
+
+workspaces:
+  - name: '1'
+  - name: '2'
+  - name: '3'
+  - name: '4'
+  - name: '5'
+  - name: '6'
+  - name: '7'
+  - name: '8'
+  - name: '9'
+  - name: '10'
+  - name: 'scratch'
+
+window_rules:
+  - commands: ['ignore']
+    match:
+      - window_process: { equals: 'zebar' }
+      - window_process: { equals: 'topbar' }
+      - window_title: { regex: '[Pp]icture.in.[Pp]icture' }
+        window_class: { regex: 'Chrome_WidgetWin_1|MozillaDialogClass' }
+      - window_process: { equals: 'PowerToys' }
+        window_class: { regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]' }
+      - window_process: { equals: 'Flow.Launcher' }
+      - window_process: { equals: 'omarchy-shell' }
+      - window_process: { equals: 'control' }
+      - window_process: { equals: 'expose' }
+      - window_process: { equals: 'focus-lock' }
+
+  - commands: ['set-floating']
+    match:
+      - window_process: { equals: 'Taskmgr' }
+      - window_process: { equals: 'CalculatorApp' }
+      - window_process: { equals: 'ApplicationFrameHost' }
+        window_title: { regex: 'Calculator|Settings' }
+
+binding_modes:
+  - name: 'resize'
+    keybindings:
+      - commands: ['resize --width -2%']
+        bindings: ['h', 'left']
+      - commands: ['resize --width +2%']
+        bindings: ['l', 'right']
+      - commands: ['resize --height +2%']
+        bindings: ['k', 'up']
+      - commands: ['resize --height -2%']
+        bindings: ['j', 'down']
+      - commands: ['wm-disable-binding-mode --name resize']
+        bindings: ['escape', 'enter']
+
+  # Restricted mode activated by focus-lock.ps1 (mirrors fedora/focus-lock.lua submap)
+  - name: 'focus-lock'
+    keybindings:
+      - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\focus-lock.exe stop', 'wm-disable-binding-mode --name focus-lock']
+        bindings: ['alt+ctrl+escape']
+      - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" power']
+        bindings: ['alt+escape']
+      - commands: ['toggle-fullscreen']
+        bindings: ['alt+f']
+
+keybindings:
+  # Close window (Hyprland: SUPER+Q, SUPER+W)
+  - commands: ['close']
+    bindings: ['lwin+q', 'lwin+w', 'alt+q', 'alt+w']
+
+  # Tiling / window state (Hyprland: J split, T float, F fullscreen, O pin/float, º maximize / Shift+º full fullscreen)
+  - commands: ['toggle-tiling-direction']
+    bindings: ['lwin+j', 'alt+j', 'alt+v']
+  - commands: ['toggle-floating --centered']
+    bindings: ['lwin+t', 'alt+t', 'alt+o']
+  - commands: ['toggle-fullscreen --maximized']
+    bindings: ['lwin+oem_pipe', 'lwin+oem_tilde', 'lwin+oem_5', 'lwin+backslash', 'lwin+oem_3', 'lwin+alt+f', 'alt+oem_pipe', 'alt+oem_tilde', 'alt+oem_5', 'alt+backslash', 'alt+oem_3']
+  - commands: ['toggle-fullscreen']
+    bindings: ['lwin+shift+oem_pipe', 'lwin+shift+oem_tilde', 'lwin+shift+oem_5', 'lwin+shift+backslash', 'lwin+shift+oem_3', 'alt+f']
+  - commands: ['toggle-minimized']
+    bindings: ['alt+m']
+
+  # Focus windows (Hyprland: SUPER+Arrows; vim keys also mapped on alt)
+  - commands: ['focus --direction left']
+    bindings: ['lwin+left', 'alt+left', 'alt+h']
+  - commands: ['focus --direction right']
+    bindings: ['lwin+right', 'alt+right', 'alt+l']
+  - commands: ['focus --direction up']
+    bindings: ['lwin+up', 'alt+up', 'alt+k']
+  - commands: ['focus --direction down']
+    bindings: ['lwin+down', 'alt+down']
+
+  # Move / swap windows (Hyprland: SUPER+SHIFT+Arrows)
+  - commands: ['move --direction left']
+    bindings: ['lwin+shift+left', 'alt+shift+left', 'alt+shift+h']
+  - commands: ['move --direction right']
+    bindings: ['lwin+shift+right', 'alt+shift+right', 'alt+shift+l']
+  - commands: ['move --direction up']
+    bindings: ['lwin+shift+up', 'alt+shift+up', 'alt+shift+k']
+  - commands: ['move --direction down']
+    bindings: ['lwin+shift+down', 'alt+shift+down', 'alt+shift+j']
+
+  # Resize (Hyprland: SUPER+- / SUPER+=, plus resize mode on ALT+R)
+  - commands: ['resize --width -4%']
+    bindings: ['lwin+minus', 'alt+minus']
+  - commands: ['resize --width +4%']
+    bindings: ['lwin+equal', 'alt+equal']
+  - commands: ['resize --height -4%']
+    bindings: ['lwin+shift+minus', 'alt+shift+minus']
+  - commands: ['resize --height +4%']
+    bindings: ['lwin+shift+equal', 'alt+shift+equal']
+  - commands: ['wm-enable-binding-mode --name resize']
+    bindings: ['alt+r']
+
+  # Workspaces 1-10 (Hyprland: SUPER+1..0)
+  - commands: ['focus --workspace 1']
+    bindings: ['lwin+1', 'alt+1']
+  - commands: ['focus --workspace 2']
+    bindings: ['lwin+2', 'alt+2']
+  - commands: ['focus --workspace 3']
+    bindings: ['lwin+3', 'alt+3']
+  - commands: ['focus --workspace 4']
+    bindings: ['lwin+4', 'alt+4']
+  - commands: ['focus --workspace 5']
+    bindings: ['lwin+5', 'alt+5']
+  - commands: ['focus --workspace 6']
+    bindings: ['lwin+6', 'alt+6']
+  - commands: ['focus --workspace 7']
+    bindings: ['lwin+7', 'alt+7']
+  - commands: ['focus --workspace 8']
+    bindings: ['lwin+8', 'alt+8']
+  - commands: ['focus --workspace 9']
+    bindings: ['lwin+9', 'alt+9']
+  - commands: ['focus --workspace 10']
+    bindings: ['lwin+0', 'alt+0']
+
+  # Move window to workspace 1-10 (Hyprland: SUPER+SHIFT+1..0)
+  - commands: ['move --workspace 1', 'focus --workspace 1']
+    bindings: ['lwin+shift+1', 'alt+shift+1']
+  - commands: ['move --workspace 2', 'focus --workspace 2']
+    bindings: ['lwin+shift+2', 'alt+shift+2']
+  - commands: ['move --workspace 3', 'focus --workspace 3']
+    bindings: ['lwin+shift+3', 'alt+shift+3']
+  - commands: ['move --workspace 4', 'focus --workspace 4']
+    bindings: ['lwin+shift+4', 'alt+shift+4']
+  - commands: ['move --workspace 5', 'focus --workspace 5']
+    bindings: ['lwin+shift+5', 'alt+shift+5']
+  - commands: ['move --workspace 6', 'focus --workspace 6']
+    bindings: ['lwin+shift+6', 'alt+shift+6']
+  - commands: ['move --workspace 7', 'focus --workspace 7']
+    bindings: ['lwin+shift+7', 'alt+shift+7']
+  - commands: ['move --workspace 8', 'focus --workspace 8']
+    bindings: ['lwin+shift+8', 'alt+shift+8']
+  - commands: ['move --workspace 9', 'focus --workspace 9']
+    bindings: ['lwin+shift+9', 'alt+shift+9']
+  - commands: ['move --workspace 10', 'focus --workspace 10']
+    bindings: ['lwin+shift+0', 'alt+shift+0']
+
+  # Move window silently (Hyprland: SUPER+SHIFT+ALT+1..0) — mapped to ctrl+shift for Windows
+  - commands: ['move --workspace 1']
+    bindings: ['alt+ctrl+shift+1']
+  - commands: ['move --workspace 2']
+    bindings: ['alt+ctrl+shift+2']
+  - commands: ['move --workspace 3']
+    bindings: ['alt+ctrl+shift+3']
+  - commands: ['move --workspace 4']
+    bindings: ['alt+ctrl+shift+4']
+  - commands: ['move --workspace 5']
+    bindings: ['alt+ctrl+shift+5']
+
+  # Scratchpad (Hyprland: SUPER+S / SUPER+ALT+S)
+  - commands: ['focus --workspace scratch']
+    bindings: ['lwin+s']
+  - commands: ['move --workspace scratch']
+    bindings: ['lwin+alt+s']
+
+  # Workspace cycling & Exposé (Hyprland: SUPER+TAB, SUPER+ALT+TAB; leaves native ALT+TAB for windows)
+  - commands: ['focus --next-workspace']
+    bindings: ['lwin+tab']
+  - commands: ['focus --prev-workspace']
+    bindings: ['lwin+shift+tab']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-expose']
+    bindings: ['lwin+space', 'lwin+alt+tab', 'alt+ctrl+tab']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-transparency']
+    bindings: ['lwin+backspace', 'alt+backspace']
+
+  # Core launchers (Hyprland: RETURN, SHIFT+RETURN, F / SHIFT+B, SHIFT+F, SPACE)
+  - commands: ['shell-exec C:\PROGRA~1\Alacritty\alacritty.exe']
+    bindings: ['lwin+enter', 'alt+enter']
+  - commands: ['shell-exec C:\PROGRA~1\Alacritty\alacritty.exe -e wsl.exe --cd ~']
+    bindings: ['lwin+shift+enter', 'alt+shift+enter']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --launch-term ps-admin']
+    bindings: ['lwin+ctrl+enter', 'alt+ctrl+enter']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-term']
+    bindings: ['lwin+alt+enter', 'alt+ctrl+shift+enter']
+  - commands: ['shell-exec cmd /c start "" https://']
+    bindings: ['lwin+f', 'lwin+shift+b', 'alt+shift+b']
+  - commands: ['shell-exec explorer.exe']
+    bindings: ['lwin+shift+f', 'alt+shift+f']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-taskbar']
+    bindings: ['lwin+b', 'lwin+shift+space', 'alt+shift+space']
+
+  # Ported utilities from fedora/hyprland.lua (panels & actions)
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\focus-lock.exe prompt']
+    bindings: ['alt+ctrl+9']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 1']
+    bindings: ['alt+escape', 'alt+ctrl+p', 'alt+ctrl+7']
+  - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" capture']
+    bindings: ['lwin+ctrl+c', 'alt+ctrl+c']
+  - commands: ['shell-exec ms-screenclip:']
+    bindings: ['lwin+shift+s', 'lwin+f11', 'alt+shift+s', 'alt+f11']
+  - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" window']
+    bindings: ['alt+f10']
+  - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" display']
+    bindings: ['alt+f12']
+  - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" reminder']
+    bindings: ['alt+ctrl+r']
+  - commands: ['shell-exec ms-settings:nightlight']
+    bindings: ['alt+ctrl+n']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-control']
+    bindings: ['lwin+shift+o', 'alt+ctrl+o']
+  - commands: ['shell-exec rundll32.exe user32.dll,LockWorkStation']
+    bindings: ['alt+ctrl+l']
+  - commands: ['shell-exec calc.exe']
+    bindings: ['alt+ctrl+q']
+  - commands: ['shell-exec wt btop']
+    bindings: ['alt+ctrl+t', 'alt+ctrl+h', 'alt+ctrl+8']
+  - commands: ['shell-exec wt wsl -- codex']
+    bindings: ['alt+ctrl+1']
+  - commands: ['shell-exec ms-settings:sound']
+    bindings: ['alt+ctrl+a', 'alt+ctrl+2']
+  - commands: ['shell-exec ms-settings:bluetooth']
+    bindings: ['alt+ctrl+3']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 2']
+    bindings: ['alt+ctrl+d', 'alt+ctrl+4']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 3']
+    bindings: ['alt+ctrl+f']
+  - commands: ['shell-exec ms-settings:network']
+    bindings: ['alt+ctrl+w', 'alt+ctrl+6']
+
+  # WM controls
+  - commands: ['wm-reload-config']
+    bindings: ['alt+shift+r']
+  - commands: ['wm-toggle-pause']
+    bindings: ['alt+shift+p']
+  - commands: ['wm-redraw']
+    bindings: ['alt+ctrl+shift+d']
+  - commands: ['wm-exit']
+    bindings: ['alt+shift+e']

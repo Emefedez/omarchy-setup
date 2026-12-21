@@ -1,0 +1,3 @@
+# x86_64 only
+qemu-full
+edk2-ovmf

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Keychron Launcher
+Comment=Keychron Launcher
+Exec=omarchy-launch-webapp "https://launcher.keychron.com/#/keymap"
+Terminal=false
+Type=Application
+Icon=keychron-launcher
+StartupNotify=true

@@ -1,0 +1,285 @@
+	0	XF86AudioRaiseVolume	0	Volume up	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86AudioLowerVolume	0	Volume down	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86AudioMute	0	Mute	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86AudioMicMute	0	Mute microphone	HL.Dispatcher(exec_cmd)	locked,has_description
+	1	XF86MonBrightnessUp	0	Keyboard brightness up	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	1	XF86MonBrightnessDown	0	Keyboard brightness down	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86KbdBrightnessUp	0	Keyboard brightness up	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86KbdBrightnessDown	0	Keyboard brightness down	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86KbdLightOnOff	0	Keyboard backlight cycle	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86TouchpadToggle	0	Toggle touchpad	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86TouchpadOn	0	Enable touchpad	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86TouchpadOff	0	Disable touchpad	HL.Dispatcher(exec_cmd)	locked,has_description
+	8	XF86AudioRaiseVolume	0	Volume up precise	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	8	XF86AudioLowerVolume	0	Volume down precise	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86AudioNext	0	Next track	HL.Dispatcher(exec_cmd)	locked,has_description
+	8	XF86AudioPlay	0	Next track	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86AudioPause	0	Pause	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86AudioPlay	0	Play	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86AudioPrev	0	Previous track	HL.Dispatcher(exec_cmd)	locked,has_description
+	9	XF86AudioPlay	0	Previous track	HL.Dispatcher(exec_cmd)	locked,has_description
+	0	XF86Eject	0	Eject media	HL.Dispatcher(exec_cmd)	locked,has_description
+	1	XF86AudioMute	0	Switch audio output	HL.Dispatcher(exec_cmd)	locked,has_description
+	1	XF86AudioPause	0	Switch media source	HL.Dispatcher(exec_cmd)	locked,has_description
+	1	XF86AudioPlay	0	Switch media source	HL.Dispatcher(exec_cmd)	locked,has_description
+	64	F12	0	Screenshot Display	HL.Dispatcher(exec_cmd)	has_description
+	64	F11	0	Screenshot Region	HL.Dispatcher(exec_cmd)	has_description
+	64	F10	0	Screenshot Window	HL.Dispatcher(exec_cmd)	has_description
+	72	F12	0	Screen recording Display	HL.Dispatcher(exec_cmd)	has_description
+	64	XF86AudioMute	0	Screenshot Window (Apple top row)	HL.Dispatcher(exec_cmd)	has_description
+	64	XF86AudioLowerVolume	0	Screenshot Region (Apple top row)	HL.Dispatcher(exec_cmd)	has_description
+	64	XF86AudioRaiseVolume	0	Screenshot Display (Apple top row)	HL.Dispatcher(exec_cmd)	has_description
+	72	XF86AudioRaiseVolume	0	Screen recording Display (Apple top row)	HL.Dispatcher(exec_cmd)	has_description
+	64	C	0	Universal copy	function	has_description
+	64	V	0	Universal paste	function	has_description
+	64	X	0	Universal cut	function	has_description
+	68	V	0	Clipboard manager	HL.Dispatcher(exec_cmd)	has_description
+	64	W	0	Close window	HL.Dispatcher(close)	has_description
+	64	Q	0	Close window	HL.Dispatcher(close)	has_description
+	12	DELETE	0	Close all windows	HL.Dispatcher(exec_cmd)	has_description
+	64	J	0	Toggle window split	HL.Dispatcher(layout)	has_description
+	64	P	0	Pseudo window	HL.Dispatcher(pseudo)	has_description
+	64	T	0	Toggle window floating/tiling	HL.Dispatcher(float)	has_description
+	68	F	0	Tiled full screen	HL.Dispatcher(exec_cmd)	has_description
+	72	F	0	Full width	HL.Dispatcher(fullscreen)	has_description
+	64	O	0	Pop window out (float & pin)	HL.Dispatcher(exec_cmd)	has_description
+	72	Home	0	Save window width	HL.Dispatcher(exec_cmd)	has_description
+	64	Home	0	Restore window width	HL.Dispatcher(exec_cmd)	has_description
+	64	L	0	Toggle workspace layout	HL.Dispatcher(exec_cmd)	has_description
+	64	LEFT	0	Focus on left window	HL.Dispatcher(focus)	has_description
+	64	RIGHT	0	Focus on right window	HL.Dispatcher(focus)	has_description
+	64	UP	0	Focus on above window	HL.Dispatcher(focus)	has_description
+	64	DOWN	0	Focus on below window	HL.Dispatcher(focus)	has_description
+	64		10	Switch to workspace 1	HL.Dispatcher(focus)	has_description
+	65		10	Move window to workspace 1	HL.Dispatcher(move)	has_description
+	73		10	Move window silently to workspace 1	HL.Dispatcher(move)	has_description
+	64		11	Switch to workspace 2	HL.Dispatcher(focus)	has_description
+	65		11	Move window to workspace 2	HL.Dispatcher(move)	has_description
+	73		11	Move window silently to workspace 2	HL.Dispatcher(move)	has_description
+	64		12	Switch to workspace 3	HL.Dispatcher(focus)	has_description
+	65		12	Move window to workspace 3	HL.Dispatcher(move)	has_description
+	73		12	Move window silently to workspace 3	HL.Dispatcher(move)	has_description
+	64		13	Switch to workspace 4	HL.Dispatcher(focus)	has_description
+	65		13	Move window to workspace 4	HL.Dispatcher(move)	has_description
+	73		13	Move window silently to workspace 4	HL.Dispatcher(move)	has_description
+	64		14	Switch to workspace 5	HL.Dispatcher(focus)	has_description
+	65		14	Move window to workspace 5	HL.Dispatcher(move)	has_description
+	73		14	Move window silently to workspace 5	HL.Dispatcher(move)	has_description
+	64		15	Switch to workspace 6	HL.Dispatcher(focus)	has_description
+	65		15	Move window to workspace 6	HL.Dispatcher(move)	has_description
+	73		15	Move window silently to workspace 6	HL.Dispatcher(move)	has_description
+	64		16	Switch to workspace 7	HL.Dispatcher(focus)	has_description
+	65		16	Move window to workspace 7	HL.Dispatcher(move)	has_description
+	73		16	Move window silently to workspace 7	HL.Dispatcher(move)	has_description
+	64		17	Switch to workspace 8	HL.Dispatcher(focus)	has_description
+	65		17	Move window to workspace 8	HL.Dispatcher(move)	has_description
+	73		17	Move window silently to workspace 8	HL.Dispatcher(move)	has_description
+	64		18	Switch to workspace 9	HL.Dispatcher(focus)	has_description
+	65		18	Move window to workspace 9	HL.Dispatcher(move)	has_description
+	73		18	Move window silently to workspace 9	HL.Dispatcher(move)	has_description
+	64		19	Switch to workspace 10	HL.Dispatcher(focus)	has_description
+	65		19	Move window to workspace 10	HL.Dispatcher(move)	has_description
+	73		19	Move window silently to workspace 10	HL.Dispatcher(move)	has_description
+	64	S	0	Toggle scratchpad	HL.Dispatcher(toggle_special)	has_description
+	72	S	0	Move window to scratchpad	HL.Dispatcher(move)	has_description
+	64	TAB	0	Next workspace	HL.Dispatcher(focus)	has_description
+	65	TAB	0	Previous workspace	HL.Dispatcher(focus)	has_description
+	68	TAB	0	Former workspace	HL.Dispatcher(focus)	has_description
+	73	LEFT	0	Move workspace to left monitor	HL.Dispatcher(move)	has_description
+	73	RIGHT	0	Move workspace to right monitor	HL.Dispatcher(move)	has_description
+	73	UP	0	Move workspace to up monitor	HL.Dispatcher(move)	has_description
+	73	DOWN	0	Move workspace to down monitor	HL.Dispatcher(move)	has_description
+	65	LEFT	0	Swap window to the left	HL.Dispatcher(swap)	has_description
+	65	RIGHT	0	Swap window to the right	HL.Dispatcher(swap)	has_description
+	65	UP	0	Swap window up	HL.Dispatcher(swap)	has_description
+	65	DOWN	0	Swap window down	HL.Dispatcher(swap)	has_description
+	8	TAB	0	Focus on next window	HL.Dispatcher(cycle_next)	has_description
+	9	TAB	0	Focus on previous window	HL.Dispatcher(cycle_next)	has_description
+	8	TAB	0	Reveal active window on top	HL.Dispatcher(bring_to_top)	has_description
+	9	TAB	0	Reveal active window on top	HL.Dispatcher(bring_to_top)	has_description
+	12	TAB	0	Focus on next monitor	HL.Dispatcher(focus)	has_description
+	13	TAB	0	Focus on previous monitor	HL.Dispatcher(focus)	has_description
+	64		20	Expand window left	HL.Dispatcher(resize)	has_description
+	64		21	Shrink window left	HL.Dispatcher(resize)	has_description
+	65		20	Shrink window up	HL.Dispatcher(resize)	has_description
+	65		21	Expand window down	HL.Dispatcher(resize)	has_description
+	72		20	Expand window left a little	HL.Dispatcher(resize)	has_description
+	72		21	Shrink window left a little	HL.Dispatcher(resize)	has_description
+	73		20	Shrink window up a little	HL.Dispatcher(resize)	has_description
+	73		21	Expand window down a little	HL.Dispatcher(resize)	has_description
+	68		20	Expand window left a lot	HL.Dispatcher(resize)	has_description
+	68		21	Shrink window left a lot	HL.Dispatcher(resize)	has_description
+	69		20	Shrink window up a lot	HL.Dispatcher(resize)	has_description
+	69		21	Expand window down a lot	HL.Dispatcher(resize)	has_description
+	64	mouse_down	0	Scroll active workspace forward	HL.Dispatcher(focus)	has_description
+	64	mouse_up	0	Scroll active workspace backward	HL.Dispatcher(focus)	has_description
+	64	mouse:272	0	Move window	HL.Dispatcher(drag)	mouse,has_description
+	64	mouse:273	0	Resize window	HL.Dispatcher(resize)	mouse,has_description
+	64	G	0	Toggle window grouping	HL.Dispatcher(toggle)	has_description
+	72	G	0	Move active window out of group	HL.Dispatcher(move)	has_description
+	72	LEFT	0	Move window to group on left	HL.Dispatcher(move)	has_description
+	72	RIGHT	0	Move window to group on right	HL.Dispatcher(move)	has_description
+	72	UP	0	Move window to group on top	HL.Dispatcher(move)	has_description
+	72	DOWN	0	Move window to group on bottom	HL.Dispatcher(move)	has_description
+	73	TAB	0	Previous window in group	HL.Dispatcher(prev)	has_description
+	68	LEFT	0	Move grouped window focus left	HL.Dispatcher(prev)	has_description
+	68	RIGHT	0	Move grouped window focus right	HL.Dispatcher(next)	has_description
+	72	mouse_down	0	Next window in group	HL.Dispatcher(next)	has_description
+	72	mouse_up	0	Previous window in group	HL.Dispatcher(prev)	has_description
+	72		10	Switch to group window 1	HL.Dispatcher(active)	has_description
+	72		11	Switch to group window 2	HL.Dispatcher(active)	has_description
+	72		12	Switch to group window 3	HL.Dispatcher(active)	has_description
+	72		13	Switch to group window 4	HL.Dispatcher(active)	has_description
+	64	SLASH	0	Monitor scaling up	HL.Dispatcher(exec_cmd)	has_description
+	72	SLASH	0	Monitor scaling down	HL.Dispatcher(exec_cmd)	has_description
+	64	SPACE	0	Omarchy menu	HL.Dispatcher(exec_cmd)	has_description
+	72	SPACE	0	Apps menu	HL.Dispatcher(exec_cmd)	has_description
+	68	E	0	Emojis	HL.Dispatcher(exec_cmd)	has_description
+	68	C	0	Capture menu	HL.Dispatcher(exec_cmd)	has_description
+	68	O	0	Toggle menu	HL.Dispatcher(exec_cmd)	has_description
+	68	H	0	Hardware menu	HL.Dispatcher(exec_cmd)	has_description
+	65		201	Omarchy menu	HL.Dispatcher(exec_cmd)	has_description
+	64	ESCAPE	0	System menu	HL.Dispatcher(exec_cmd)	has_description
+	0	XF86PowerOff	0	Power menu	HL.Dispatcher(exec_cmd)	locked,has_description
+	64	K	0	Keybindings	HL.Dispatcher(exec_cmd)	has_description
+	72	K	0	Tmux keybindings	HL.Dispatcher(exec_cmd)	has_description
+	68	K	0	Herdr keybindings	HL.Dispatcher(exec_cmd)	has_description
+	68	Q	0	Calculator	HL.Dispatcher(exec_cmd)	has_description
+	0	XF86Calculator	0	Calculator	HL.Dispatcher(exec_cmd)	has_description
+	65	SPACE	0	Toggle top bar	HL.Dispatcher(exec_cmd)	has_description
+	68	SPACE	0	Background switcher	HL.Dispatcher(exec_cmd)	has_description
+	69	SPACE	0	Theme menu	HL.Dispatcher(exec_cmd)	has_description
+	65	BACKSPACE	0	Toggle window gaps	HL.Dispatcher(exec_cmd)	has_description
+	68	BACKSPACE	0	Toggle single-window square aspect	HL.Dispatcher(exec_cmd)	has_description
+	64	comma	0	Dismiss last notification	HL.Dispatcher(exec_cmd)	has_description
+	65	comma	0	Dismiss all notifications	HL.Dispatcher(exec_cmd)	has_description
+	68	comma	0	Toggle silencing notifications	HL.Dispatcher(exec_cmd)	has_description
+	72	comma	0	Invoke last notification	HL.Dispatcher(exec_cmd)	has_description
+	73	comma	0	Open notification history	HL.Dispatcher(exec_cmd)	has_description
+	68	I	0	Toggle locking on idle	HL.Dispatcher(exec_cmd)	has_description
+	68	N	0	Toggle nightlight	HL.Dispatcher(exec_cmd)	has_description
+	68	Delete	0	Toggle laptop display	HL.Dispatcher(exec_cmd)	has_description
+	76	Delete	0	Toggle laptop display mirroring	HL.Dispatcher(exec_cmd)	has_description
+	0	switch:on:Lid Switch	0		HL.Dispatcher(exec_cmd)	locked
+	0	switch:off:Lid Switch	0		HL.Dispatcher(exec_cmd)	locked
+	0	switch:on:Apple SMC power/lid events	0		HL.Dispatcher(exec_cmd)	locked
+	0	switch:off:Apple SMC power/lid events	0		HL.Dispatcher(exec_cmd)	locked
+	0	PRINT	0	Screenshot	HL.Dispatcher(exec_cmd)	has_description
+	8	PRINT	0	Screenrecording	HL.Dispatcher(exec_cmd)	has_description
+	72		34	Make webcam overlay smaller	HL.Dispatcher(exec_cmd)	has_description
+	72		35	Make webcam overlay larger	HL.Dispatcher(exec_cmd)	has_description
+	64	PRINT	0	Color picker	HL.Dispatcher(exec_cmd)	has_description
+	68	PRINT	0	Extract text (OCR) from screenshot	HL.Dispatcher(exec_cmd)	has_description
+	68	S	0	Share	HL.Dispatcher(exec_cmd)	has_description
+	68	PERIOD	0	Transcode	HL.Dispatcher(exec_cmd)	has_description
+	68	R	0	Set reminder	HL.Dispatcher(exec_cmd)	has_description
+	76	R	0	Show reminders	HL.Dispatcher(exec_cmd)	has_description
+	69	R	0	Clear reminders	HL.Dispatcher(exec_cmd)	has_description
+	76	T	0	Show time	HL.Dispatcher(exec_cmd)	has_description
+	76	B	0	Show battery remaining	HL.Dispatcher(exec_cmd)	has_description
+	76	W	0	Toggle weather	HL.Dispatcher(exec_cmd)	has_description
+	69	A	0	Agent	HL.Dispatcher(exec_cmd)	has_description
+	68	A	0	Audio	HL.Dispatcher(exec_cmd)	has_description
+	68	B	0	Bluetooth	HL.Dispatcher(exec_cmd)	has_description
+	68	D	0	Display	HL.Dispatcher(exec_cmd)	has_description
+	76	D	0	Calendar	HL.Dispatcher(exec_cmd)	has_description
+	68	W	0	Network	HL.Dispatcher(exec_cmd)	has_description
+	68	P	0	Power	HL.Dispatcher(exec_cmd)	has_description
+	68	T	0	Activity	HL.Dispatcher(exec_cmd)	has_description
+	68		10	Bar panel 1	HL.Dispatcher(exec_cmd)	has_description
+	68		11	Bar panel 2	HL.Dispatcher(exec_cmd)	has_description
+	68		12	Bar panel 3	HL.Dispatcher(exec_cmd)	has_description
+	68		13	Bar panel 4	HL.Dispatcher(exec_cmd)	has_description
+	68		14	Bar panel 5	HL.Dispatcher(exec_cmd)	has_description
+	68		15	Bar panel 6	HL.Dispatcher(exec_cmd)	has_description
+	68		16	Bar panel 7	HL.Dispatcher(exec_cmd)	has_description
+	68		17	Bar panel 8	HL.Dispatcher(exec_cmd)	has_description
+	68		18	Bar panel 9	HL.Dispatcher(exec_cmd)	has_description
+	68	Z	0	Zoom in	function	has_description
+	76	Z	0	Reset zoom	function	has_description
+	68	L	0	Lock system	HL.Dispatcher(exec_cmd)	has_description
+	68	X	0	Toggle dictation	HL.Dispatcher(exec_cmd)	has_description
+	0	F9	0	Start dictation (push-to-talk)	HL.Dispatcher(exec_cmd)	has_description
+	0	F9	0	Stop dictation (push-to-talk)	HL.Dispatcher(exec_cmd)	release,has_description
+	65	F	0	File manager	HL.Dispatcher(exec_cmd)	has_description
+	73	F	0	File manager (cwd)	HL.Dispatcher(exec_cmd)	has_description
+	65	B	0	Browser	HL.Dispatcher(exec_cmd)	has_description
+	73	B	0	Browser (private)	HL.Dispatcher(exec_cmd)	has_description
+	65	N	0	Editor	HL.Dispatcher(exec_cmd)	has_description
+	72	RETURN	0	Tmux	HL.Dispatcher(exec_cmd)	has_description
+	68	RETURN	0	Herdr	HL.Dispatcher(exec_cmd)	has_description
+	65	M	0	Music	HL.Dispatcher(exec_cmd)	has_description
+	73	M	0	Music TUI	HL.Dispatcher(exec_cmd)	has_description
+	65	D	0	Docker	HL.Dispatcher(exec_cmd)	has_description
+	65	G	0	Signal	HL.Dispatcher(exec_cmd)	has_description
+	65	O	0	Obsidian	HL.Dispatcher(exec_cmd)	has_description
+	65	W	0	Omawrite	HL.Dispatcher(exec_cmd)	has_description
+	65	SLASH	0	Passwords	HL.Dispatcher(exec_cmd)	has_description
+	65	A	0	ChatGPT	HL.Dispatcher(exec_cmd)	has_description
+	73	A	0	Grok	HL.Dispatcher(exec_cmd)	has_description
+	65	C	0	Calendar	HL.Dispatcher(exec_cmd)	has_description
+	65	E	0	Email	HL.Dispatcher(exec_cmd)	has_description
+	73	E	0	New email	HL.Dispatcher(exec_cmd)	has_description
+	65	Y	0	YouTube	HL.Dispatcher(exec_cmd)	has_description
+	73	G	0	WhatsApp	HL.Dispatcher(exec_cmd)	has_description
+	69	G	0	Google Messages	HL.Dispatcher(exec_cmd)	has_description
+	65	P	0	Google Photos	HL.Dispatcher(exec_cmd)	has_description
+	65	X	0	X	HL.Dispatcher(exec_cmd)	has_description
+	73	X	0	X Post	HL.Dispatcher(exec_cmd)	has_description
+	5	2	0		HL.Dispatcher(global)	-
+	65	Q	0	Force quit focused application	HL.Dispatcher(kill)	has_description
+	72	BACKSPACE	0	Delete forward	function	has_description
+	64		49	Maximize window (keep top bar) [º key]	HL.Dispatcher(fullscreen)	has_description
+	65		49	Full screen (cover top bar) [º key]	HL.Dispatcher(fullscreen)	has_description
+	72		49	Move window to next monitor [º key]	HL.Dispatcher(move)	has_description
+	64	F	0	Browser	HL.Dispatcher(exec_cmd)	has_description
+	1	XF86AudioMicMute	0	VoxType: dictation toggle	HL.Dispatcher(exec_cmd)	has_description
+	1	F5	0	VoxType: dictation toggle	HL.Dispatcher(exec_cmd)	has_description
+	65	S	0	Screenshot	HL.Dispatcher(exec_cmd)	has_description
+	72	5	0	Capture menu	HL.Dispatcher(exec_cmd)	has_description
+	72	TAB	0	Omaplug: expose.switch	HL.Dispatcher(exec_cmd)	has_description
+	64	BACKSPACE	0	Toggle window transparency	HL.Dispatcher(exec_cmd)	has_description
+	64	RETURN	0	Terminal	HL.Dispatcher(exec_cmd)	has_description
+	65	RETURN	0	Terminal (tmux)	HL.Dispatcher(exec_cmd)	has_description
+	72	D	0	External monitor brightness and contrast	HL.Dispatcher(exec_cmd)	has_description
+	0	XF86MonBrightnessUp	0	Focused screen brightness up	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	0	XF86MonBrightnessDown	0	Focused screen brightness down	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	8	XF86MonBrightnessUp	0	Unfocused screen brightness up	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	8	XF86MonBrightnessDown	0	Unfocused screen brightness down	HL.Dispatcher(exec_cmd)	locked,repeat,has_description
+	72	V	0	Paste clipboard to VM	HL.Dispatcher(exec_cmd)	has_description
+focus-lock	64		10		function	-
+focus-lock	64		11		function	-
+focus-lock	64		12		function	-
+focus-lock	64		13		function	-
+focus-lock	64		14		function	-
+focus-lock	64		15		function	-
+focus-lock	64		16		function	-
+focus-lock	64		17		function	-
+focus-lock	64		18		function	-
+focus-lock	64		19		function	-
+focus-lock	64	TAB	0		function	-
+focus-lock	65	TAB	0		function	-
+focus-lock	64	C	0		function	-
+focus-lock	64	V	0		function	-
+focus-lock	64	X	0		function	-
+focus-lock	0	XF86AudioRaiseVolume	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	0	XF86AudioLowerVolume	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	0	XF86AudioMute	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	XF86AudioMicMute	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	XF86MonBrightnessUp	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	0	XF86MonBrightnessDown	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	8	XF86MonBrightnessUp	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	8	XF86MonBrightnessDown	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	1	XF86MonBrightnessUp	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	1	XF86MonBrightnessDown	0		HL.Dispatcher(exec_cmd)	locked,repeat
+focus-lock	0	XF86AudioPlay	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	XF86AudioPause	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	XF86AudioNext	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	XF86AudioPrev	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	switch:on:Lid Switch	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	switch:off:Lid Switch	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	switch:on:Apple SMC power/lid events	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	0	switch:off:Apple SMC power/lid events	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	68	L	0		HL.Dispatcher(exec_cmd)	-
+focus-lock	0	XF86PowerOff	0		HL.Dispatcher(exec_cmd)	locked
+focus-lock	64	ESCAPE	0		HL.Dispatcher(exec_cmd)	-

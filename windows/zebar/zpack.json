@@ -1,0 +1,37 @@
+{
+  "$schema": "https://github.com/glzr-io/zebar/raw/v3.3.1/resources/zpack-schema.json",
+  "name": "omarchy-ltsc",
+  "version": "1.0.0",
+  "description": "Omarchy-styled top bar for GlazeWM on Windows LTSC",
+  "tags": ["omarchy", "glazewm", "minimal"],
+  "widgets": [
+    {
+      "name": "omarchy-bar",
+      "htmlPath": "index.html",
+      "includeFiles": ["**"],
+      "zOrder": "normal",
+      "shownInTaskbar": false,
+      "focused": false,
+      "resizable": false,
+      "transparent": false,
+      "presets": [
+        {
+          "name": "default",
+          "anchor": "top_left",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "width": "100%",
+          "height": "24px",
+          "monitorSelection": {
+            "type": "all"
+          },
+          "dockToEdge": {
+            "enabled": true,
+            "edge": "top",
+            "windowMargin": "0px"
+          }
+        }
+      ]
+    }
+  ]
+}

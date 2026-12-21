@@ -1,0 +1,10 @@
+# id                                   git url                                                  branch         default  when
+expose.switch                          https://github.com/jwjosefy/omarchy-expose.git           expose-switch  on       always
+omaplug                                https://github.com/fross100/omaplug.git                  main           on       always
+io.github.tyrichards.tray              https://github.com/TyRichards/omarchy-tray.git           main           on       always
+david.macnook                          https://github.com/Skeptomenos/macnook.git               main           on       always
+wian47.removable-drives                https://github.com/Wian47/omarchy-removable-drives.git   main           on       always
+meviusisback.hw-monitor                https://github.com/meviusisback/omarchy-hw-monitor.git   main           on       always
+jankeesvw.notification-center          https://github.com/jankeesvw/omarchy-notification-center.git main       on       always
+netmojo.omdrop                         https://github.com/brentkearney/omdrop-plugin.git        main           on       apple
+jmthomas00.vantage                     https://github.com/JMThomas00/omarchy-vantage.git        main           off      always

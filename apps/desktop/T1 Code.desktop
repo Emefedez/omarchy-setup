@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=T1 Code
+Comment=T1 Code
+Exec=xdg-terminal-exec --app-id=TUI.tile -e t1code .
+Terminal=false
+Type=Application
+Icon=t1-code
+StartupNotify=true

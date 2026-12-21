@@ -1,0 +1,89 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "autoupdate": false,
+  "model": "qwen-local/qwen3.8-27b",
+  "provider": {
+    "openrouter": {
+      "options": {
+        "apiKey": "{env:OPENCODE_PROVIDER_OPENROUTER_OPTIONS_APIKEY}"
+      },
+      "models": {
+        "free": {
+          "name": "Free Models Router",
+          "release_date": "2026-02-01",
+          "cost": {
+            "input": 0,
+            "output": 0
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "tool_call": true,
+          "reasoning": true,
+          "limit": {
+            "context": 128000,
+            "output": 4000
+          }
+        }
+      }
+    },
+    "qwen-local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local Qwen 3.8 27B",
+      "options": {
+        "baseURL": "http://192.168.33.144:18020/v1",
+        "apiKey": "{env:OPENCODE_PROVIDER_QWEN_LOCAL_OPTIONS_APIKEY}"
+      },
+      "models": {
+        "qwen3.8-27b": {
+          "name": "Qwen 3.8 27B",
+          "reasoning": true,
+          "limit": {
+            "context": 150000,
+            "output": 16384
+          },
+          "variants": {
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "none": {
+              "reasoningEffort": "none"
+            }
+          }
+        }
+      }
+    }
+  },
+  "mcp": {
+    "hypruse": {
+      "type": "local",
+      "command": [
+        "/home/m1-max/.local/bin/uvx",
+        "hypruse"
+      ],
+      "enabled": true
+    },
+    "rea": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "rea-agents@6.0.0",
+        "mcp"
+      ],
+      "enabled": true
+    }
+  }
+}

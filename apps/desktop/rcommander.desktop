@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=R Commander
+GenericName=Statistical analysis
+Comment=R Commander with the TeachStat plugin
+Exec=$HOME/.local/bin/rcommander
+Icon=/usr/share/pixmaps/r.png
+Terminal=true
+StartupNotify=true
+Categories=Education;Math;

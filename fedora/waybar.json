@@ -1,0 +1,59 @@
+{
+  "position": "top",
+  "height": 28,
+  "spacing": 12,
+  "modules-left": [
+    "hyprland/workspaces",
+    "hyprland/window"
+  ],
+  "modules-right": [
+    "hyprland/language",
+    "mpris",
+    "tray",
+    "clock",
+    "disk",
+    "temperature",
+    "cpu",
+    "custom/agents",
+    "custom/focus",
+    "memory",
+    "bluetooth",
+    "pulseaudio",
+    "network",
+    "battery"
+  ],
+  "hyprland/window": {
+    "max-length": 45
+  },
+  "clock": {
+    "format": "{:%a %d %b  %H:%M}"
+  },
+  "tray": {
+    "spacing": 6
+  },
+  "custom/agents": {
+    "exec": "~/.config/hypr/actions agents",
+    "interval": 10,
+    "on-click": "foot codex"
+  },
+  "custom/focus": {
+    "exec": "~/.config/hypr/focus-lock status",
+    "interval": 10,
+    "on-click": "~/.config/hypr/focus-lock"
+  },
+  "pulseaudio": {
+    "on-click": "pavucontrol"
+  },
+  "network": {
+    "on-click": "foot nmtui"
+  },
+  "bluetooth": {
+    "on-click": "blueman-manager"
+  },
+  "battery": {
+    "on-click": "~/.config/hypr/actions power"
+  },
+  "temperature": {
+    "on-click": "foot btop"
+  }
+}

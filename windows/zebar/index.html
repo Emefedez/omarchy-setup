@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Omarchy Zebar</title>
+  </head>
+  <body>
+    <div id="root">
+      <div class="bar">
+        <div class="left">
+          <button class="menu-btn" id="menu-btn" title="Controls (Alt+Ctrl+O)">&#9776;</button>
+          <div class="workspaces" id="workspaces"></div>
+          <div class="window-title" id="window-title"></div>
+        </div>
+        <div class="center">
+          <button class="apps-btn" id="apps-btn" title="All Apps / Exposé (Alt+Ctrl+Tab or move mouse here)">Apps</button>
+        </div>
+        <div class="right">
+          <span class="clock" id="clock"></span>
+          <span class="stat" id="cpu"></span>
+          <span class="stat" id="memory"></span>
+          <span class="stat" id="battery"></span>
+          <button class="focus-btn" id="focus-btn" title="Focus Lock (Alt+Ctrl+9)">&#128275;</button>
+          <button class="menu-btn" id="ctrl-btn" title="Controls (Win+Shift+O / Alt+Ctrl+O)">&#9881;</button>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+      import * as zebar from 'https://esm.sh/zebar@3';
+
+      const providers = zebar.createProviderGroup({
+        glazewm: { type: 'glazewm' },
+        cpu: { type: 'cpu' },
+        memory: { type: 'memory' },
+        battery: { type: 'battery' },
+        date: { type: 'date', formatting: 'EEEE HH:mm:ss' },
+      });
+
+      const menuBtn = document.getElementById('menu-btn');
+      const ctrlBtn = document.getElementById('ctrl-btn');
+      const wsEl = document.getElementById('workspaces');
+      const titleEl = document.getElementById('window-title');
+      const appsBtn = document.getElementById('apps-btn');
+      const clockEl = document.getElementById('clock');
+      const cpuEl = document.getElementById('cpu');
+      const memEl = document.getElementById('memory');
+      const batEl = document.getElementById('battery');
+      const focusBtn = document.getElementById('focus-btn');
+
+      providers.onOutput((out) => {
+        if (out.glazewm) {
+          menuBtn.onclick = () =>
+            out.glazewm.runCommand(
+              'shell-exec %USERPROFILE%\\.config\\omarchy-setup\\control.exe --toggle'
+            );
+          ctrlBtn.onclick = menuBtn.onclick;
+          appsBtn.onclick = () =>
+            out.glazewm.runCommand(
+              'shell-exec %USERPROFILE%\\.config\\omarchy-setup\\expose.exe --toggle'
+            );
+          wsEl.innerHTML = '';
+          for (const ws of out.glazewm.currentWorkspaces) {
+            if (ws.name === 'scratch') continue;
+            const btn = document.createElement('button');
+            btn.className = 'workspace' + (ws.hasFocus ? ' focused' : ws.isDisplayed ? ' displayed' : '');
+            btn.textContent = ws.displayName ?? ws.name;
+            btn.onclick = () => out.glazewm.runCommand(`focus --workspace ${ws.name}`);
+            wsEl.appendChild(btn);
+          }
+          titleEl.textContent = (out.glazewm.focusedContainer?.title ?? '').slice(0, 48);
+          const locked = out.glazewm.bindingModes?.some((m) => m.name === 'focus-lock');
+          focusBtn.textContent = locked ? '\u{1F512}' : '\u{1F513}';
+          focusBtn.className = locked ? 'focus-btn active' : 'focus-btn';
+          focusBtn.onclick = () =>
+            out.glazewm.runCommand(
+              locked
+                ? 'shell-exec %USERPROFILE%\\.config\\omarchy-setup\\control.exe --run-hidden focus-lock.ps1 stop'
+                : 'shell-exec %USERPROFILE%\\.config\\omarchy-setup\\control.exe --run-hidden focus-lock.ps1 prompt'
+            );
+        }
+        if (out.date) clockEl.textContent = out.date.formatted;
+        if (out.cpu) cpuEl.textContent = `CPU ${Math.round(out.cpu.usage)}%`;
+        if (out.memory) {
+          const used = (out.memory.usedMemory / 1e9).toFixed(1);
+          const total = (out.memory.totalMemory / 1e9).toFixed(1);
+          memEl.textContent = `${used}/${total}G`;
+        }
+        if (out.battery) {
+          const pct = Math.round(out.battery.chargePercent);
+          batEl.textContent = `${pct}%`;
+          batEl.className = 'stat battery' + (pct <= 15 && !out.battery.isCharging ? ' critical' : '');
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+[tools]
+antigravity-cli = "latest"
+claude = "latest"
+codex = "latest"
+copilot = "latest"
+crush = "latest"
+gh = "latest"
+java = "latest"
+node = "latest"
+opencode = "latest"

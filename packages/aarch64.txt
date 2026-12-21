@@ -1,0 +1,15 @@
+# aarch64 only (Asahi extras live in the arm64 module)
+qemu-system-aarch64
+qemu-img
+qemu-hw-display-virtio-gpu
+qemu-hw-display-virtio-gpu-gl
+qemu-hw-display-virtio-gpu-pci
+qemu-hw-display-virtio-gpu-pci-gl
+qemu-hw-usb-host
+qemu-hw-usb-redirect
+qemu-ui-gtk
+qemu-ui-opengl
+qemu-audio-pipewire
+qemu-chardev-spice
+qemu-ui-spice-core
+wf-recorder

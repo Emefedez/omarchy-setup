@@ -1,0 +1,97 @@
+#!/bin/bash
+# Renderiza un archivo markdown a PDF temporal (python-markdown + chromium headless) y lo abre.
+# Sin --out el PDF es temporal (tmpfs) y se borra al cerrar el visor; con --out se escribe ahí y no se abre.
+# Uso: md2pdf archivo.md [--dark] [--font-size PT] [--line-height N] [--margin MM] [--font NOMBRE] [--paper A4|Letter] [--out ARCHIVO.pdf] [--no-open]
+set -e
+dark=0; open=1; outfile=""; src=""; fsize=11; lh=1.55; margin=20; font="Noto Sans"; paper="A4"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dark) dark=1 ;;
+    --no-open) open=0 ;;
+    --out) outfile="$2"; shift ;;
+    --font-size) fsize="$2"; shift ;;
+    --line-height) lh="$2"; shift ;;
+    --margin) margin="$2"; shift ;;
+    --font) font="$2"; shift ;;
+    --paper) paper="$2"; shift ;;
+    *) src="$1" ;;
+  esac
+  shift
+done
+[ -f "$src" ] || { echo "No existe: $src" >&2; exit 1; }
+src="$(realpath "$src")"
+tmp="$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/md2pdf.XXXXXX")"
+html="$tmp/doc.html"
+pdf="${outfile:-$tmp/doc.pdf}"
+trap '[ -n "$keep_tmp" ] || rm -rf "$tmp"' EXIT
+
+"$HOME/.local/share/md2pdf-venv/bin/python" - "$src" "$html" "$dark" "$fsize" "$lh" "$margin" "$font" "$paper" <<'PY'
+import os, re, sys, html as h, markdown
+from latex2mathml.converter import convert as tex2mml
+from pygments.formatters import HtmlFormatter
+src, out, dark = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+fsize, lh, margin, font, paper = sys.argv[4:9]
+text = open(src, encoding="utf-8").read()
+# Matemáticas: se extraen antes de markdown (para que no toque _ \\ *) y se vuelven a insertar como MathML
+maths = []
+def stash(display):
+    def f(m):
+        tex = m.group(1).strip()
+        try:
+            mml = tex2mml(tex, display="block" if display else "inline")
+            # Coma decimal (1,41 o 1{,}41): un solo número, sin el espacio de la coma
+            mml = re.sub(r"<mn>(\d+)</mn>(?:<mrow>)?<mo>&#x0002C;</mo>(?:</mrow>)?<mn>(\d+)</mn>", r"<mn>\1,\2</mn>", mml)
+        except Exception:
+            mml = "<code>" + h.escape(tex) + "</code>"
+        maths.append(f'<div class="math">{mml}</div>' if display else mml)
+        return f"MATHPH{len(maths)-1}X"
+    return f
+text = re.sub(r"\$\$(.+?)\$\$", stash(True), text, flags=re.S)
+text = re.sub(r"\\\[(.+?)\\\]", stash(True), text, flags=re.S)
+text = re.sub(r"\\\((.+?)\\\)", stash(False), text, flags=re.S)
+text = re.sub(r"(?<![\\$\w])\$(?!\s)([^$\n]+?)(?<!\s)\$(?![\d$])", stash(False), text)
+body = markdown.markdown(text, extensions=["extra", "toc", "sane_lists", "codehilite", "admonition"],
+                         extension_configs={"codehilite": {"guess_lang": False}})
+body = re.sub(r"MATHPH(\d+)X", lambda m: maths[int(m.group(1))], body)
+body = re.sub(r"<p>\s*(<div class=\"math\">.*?</div>)\s*</p>", r"\1", body, flags=re.S)
+css = HtmlFormatter(style="github-dark" if dark else "default").get_style_defs(".codehilite")
+pal = dict(bg="#0d1117", fg="#e6edf3", line="#30363d", code="#161b22", mute="#8b949e", link="#58a6ff") if dark else \
+      dict(bg="#ffffff", fg="#1f2328", line="#d0d7de", code="#f6f8fa", mute="#57606a", link="#0969da")
+open(out, "w", encoding="utf-8").write(f"""<!doctype html><html><head><meta charset="utf-8"><base href="file://{os.path.dirname(src)}/">
+<title>{h.escape(src)}</title><style>
+@page {{ size: {paper}; margin: {margin}mm; background: {pal["bg"]}; }}
+html {{ background:{pal["bg"]}; -webkit-print-color-adjust: exact; print-color-adjust: exact }}
+body {{ font: {fsize}pt/{lh} "{font}", sans-serif; color:{pal["fg"]}; max-width: 100%; }}
+h1,h2,h3,h4 {{ line-height:1.25; margin: 1.4em 0 .5em; }}
+h1 {{ font-size: 1.9em; border-bottom: 1px solid {pal["line"]}; padding-bottom:.2em }}
+h2 {{ font-size: 1.45em; border-bottom: 1px solid {pal["line"]}; padding-bottom:.2em }}
+code {{ font-family: "JetBrainsMono Nerd Font", monospace; font-size: .88em; background:{pal["code"]}; padding:.1em .3em; border-radius:3px }}
+pre {{ background:{pal["code"]}; padding: .8em 1em; border-radius:6px; overflow-wrap:anywhere; white-space:pre-wrap; page-break-inside: avoid }}
+pre code {{ background:none; padding:0 }}
+.codehilite {{ background:{pal["code"]}; border-radius:6px; page-break-inside: avoid }}
+.codehilite pre {{ margin:0 }}
+blockquote {{ margin:1em 0; padding:.1em 1em; border-left:4px solid {pal["line"]}; color:{pal["mute"]} }}
+table {{ border-collapse:collapse; margin:1em 0 }} th,td {{ border:1px solid {pal["line"]}; padding:.35em .7em }}
+th {{ background:{pal["code"]} }} img {{ max-width:100% }} a {{ color:{pal["link"]} }} .math {{ text-align:center; margin:.8em 0 }} math {{ font-family:"Noto Sans Math","Noto Sans",serif; font-size:1.1em }} hr {{ border:0; border-top:1px solid {pal["line"]} }}
+{css}
+</style></head><body>{body}</body></html>""")
+PY
+
+chromium --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
+  --print-to-pdf="$pdf" "file://$html" >/dev/null 2>&1
+[ -s "$pdf" ] || { echo "Chromium no generó el PDF" >&2; exit 1; }
+rm -f "$html"
+if [ -n "$outfile" ]; then
+  echo "$pdf"
+elif [ "$open" = 1 ]; then
+  # Visor en segundo plano; al cerrarlo se borra el PDF temporal (a la basura si no se guardó)
+  keep_tmp=1
+  viewer="$(command -v evince || command -v xdg-open)"
+  if [ "$(basename "$viewer")" = evince ]; then
+    setsid -f bash -c 'evince "$1" >/dev/null 2>&1; rm -rf "$2"' _ "$pdf" "$tmp" >/dev/null 2>&1
+  else
+    setsid -f bash -c 'xdg-open "$1" >/dev/null 2>&1; sleep 600; rm -rf "$2"' _ "$pdf" "$tmp" >/dev/null 2>&1
+  fi
+else
+  echo "$pdf"; keep_tmp=1
+fi

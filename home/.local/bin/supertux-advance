@@ -1,0 +1,16 @@
+#!/bin/bash
+# SuperTux Advance reads and writes config.json and save/ beside game.brx, which the package
+# installs in root-owned /opt. Play from a per-user directory instead: symlinks to the game
+# files plus writable config and saves.
+set -euo pipefail
+
+src=/opt/supertux-advance
+dir=${XDG_DATA_HOME:-$HOME/.local/share}/supertux-advance
+mkdir -p "$dir/save"
+for entry in "$src"/*; do
+  name=${entry##*/}
+  [[ $name == save || $name == config.json ]] && continue
+  [[ -e $dir/$name || -L $dir/$name ]] || ln -s "$entry" "$dir/$name"
+done
+cd "$dir"
+exec brux "$dir/game.brx" "$@"

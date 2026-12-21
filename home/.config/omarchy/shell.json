@@ -1,0 +1,166 @@
+{
+  "bar": {
+    "centerAnchor": "",
+    "id": "m1-max.bar",
+    "layout": {
+      "center": [],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        },
+        {
+          "id": "omarchy.active-window"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.media"
+        },
+        {
+          "id": "io.github.tyrichards.tray"
+        },
+        {
+          "id": "david.macnook",
+          "items": [
+            {
+              "id": "omarchy.indicators"
+            },
+            {
+              "id": "omarchy.microphone"
+            },
+            {
+              "id": "omarchy.weather"
+            },
+            {
+              "id": "m1-max.docker"
+            },
+            {
+              "id": "m1-max.muvm-boost"
+            },
+            {
+              "autoCheckIntervalHours": 24,
+              "autoCheckUpdates": true,
+              "id": "omaplug"
+            }
+          ]
+        },
+        {
+          "format": "dddd HH:mm:ss",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "wian47.removable-drives"
+        },
+        {
+          "id": "io.github.lukasmoriarty.applesiliconthermals",
+          "animate": true,
+          "smoothColors": true,
+          "targetEnabled": false,
+          "tempColors": [
+            {
+              "temp": 45,
+              "color": "#4caf50"
+            },
+            {
+              "temp": 65,
+              "color": "#ffc107"
+            },
+            {
+              "temp": 80,
+              "color": "#f44336"
+            }
+          ]
+        },
+        {
+          "id": "meviusisback.hw-monitor",
+          "mode": "compact",
+          "ramFormat": "used/total",
+          "showClocks": false,
+          "showCpu": true,
+          "showGpu": false,
+          "showGpuTemp": false,
+          "topProcSort": "cpu",
+          "topProcGroup": true
+        },
+        {
+          "id": "m1-max.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "jankeesvw.notification-center"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "m1-max.monitor"
+        },
+        {
+          "id": "omarchy.power",
+          "showPercentage": true
+        },
+        {
+          "id": "m1-max.focus-lock"
+        }
+      ]
+    },
+    "position": "top",
+    "transparent": true
+  },
+  "cloneSourceRestores": [
+    "m1-max.polkit"
+  ],
+  "disabledPlugins": [
+    "omarchy.polkit"
+  ],
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "expose.switch"
+    },
+    {
+      "id": "omarchy.indicators"
+    },
+    {
+      "id": "omaplug"
+    },
+    {
+      "id": "omarchy.weather"
+    },
+    {
+      "id": "m1-max.polkit"
+    },
+    {
+      "id": "m1-max.transparency"
+    },
+    {
+      "id": "m1-max.docker"
+    },
+    {
+      "id": "omarchy.microphone"
+    },
+    {
+      "id": "m1-max.muvm-boost"
+    }
+  ],
+  "version": 1
+}

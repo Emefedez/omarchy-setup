@@ -1,0 +1,6 @@
+# T480s speaker setup
+easyeffects
+lsp-plugins-lv2
+calf
+mda.lv2
+zam-plugins-lv2

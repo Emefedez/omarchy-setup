@@ -1,0 +1,18 @@
+{
+  "providers": {
+    "codex": {
+      "enabled": false
+    },
+    "fireworks": {
+      "enabled": false
+    }
+  },
+  "order": [
+    "claude",
+    "codex",
+    "antigravity",
+    "lmdeck",
+    "copilot",
+    "fireworks"
+  ]
+}

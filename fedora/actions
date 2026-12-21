@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+case $1 in
+  save-width) hyprctl -j activewindow | jq -er '.size[0]' >"$XDG_RUNTIME_DIR/t480-width" ;;
+  restore-width)
+    width=$(<"$XDG_RUNTIME_DIR/t480-width")
+    current=$(hyprctl -j activewindow | jq -er '.size[0]')
+    [[ $width =~ ^[0-9]+$ && $current =~ ^[0-9]+$ ]] || exit 1
+    hyprctl dispatch "hl.dsp.window.resize({x=$((width-current)),y=0,relative=true})" ;;
+  idle)
+    if pgrep -u "$UID" -x hypridle >/dev/null; then
+      [[ $(printf 'Cancel\nDisable idle and sleep lock\n' | fuzzel -d) == Disable* ]] || exit 0
+      pkill -u "$UID" -x hypridle
+      notify-send 'Automatic lock disabled'
+    else exec hypridle; fi ;;
+  controls)
+    choice=$(printf 'capture\nddc\nidle\npower\n' | fuzzel -d)
+    case $choice in capture|ddc|idle|power) exec "$0" "$choice" ;; esac ;;
+  reminder)
+    minutes=$(fuzzel -d -p 'Minutes > ' </dev/null)
+    [[ $minutes =~ ^[1-9][0-9]{0,4}$ ]] || exit 1
+    message=$(fuzzel -d -p 'Reminder > ' </dev/null)
+    systemd-run --user --unit="t480-reminder-$(date +%s%N)" --on-active="${minutes}m" /usr/bin/notify-send Reminder "$message" ;;
+  reminders) systemctl --user list-timers --no-pager 't480-reminder-*.timer' | fuzzel -d ;;
+  clear-reminders) systemctl --user stop 't480-reminder-*.timer' ;;
+  brightness)
+    focus=true
+    if [[ $2 == --unfocused ]]; then focus=false; shift; fi
+    output=$(hyprctl -j monitors | jq -r --argjson f "$focus" '[.[]|select(.focused==$f)][0].name // empty')
+    [[ -n $output ]] || exit 0
+    if [[ $output == eDP-* ]]; then exec brightnessctl -c backlight set "$2"; fi
+    for port in /sys/class/drm/card*-"$output"/ddc/i2c-dev/i2c-*; do
+      [[ -d $port ]] || continue
+      sign=+
+      [[ $2 == 5%- ]] && sign=-
+      exec ddcutil --bus "${port##*-}" setvcp 10 "$sign" 5
+    done
+    notify-send "No DDC bus for $output" ;;
+  record)
+    if pgrep -u "$UID" -x wf-recorder >/dev/null; then
+      pkill -INT -u "$UID" -x wf-recorder
+    else
+      mkdir -p "$HOME/Videos"
+      output=$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')
+      exec wf-recorder -o "$output" -f "$HOME/Videos/record-$(date +%Y%m%d-%H%M%S).mkv"
+    fi ;;
+  ocr)
+    area=$(slurp)
+    grim -g "$area" - | tesseract stdin stdout -l spa+eng | wl-copy ;;
+  clipboard) cliphist list | fuzzel -d | cliphist decode | wl-copy ;;
+  capture)
+    case $(printf 'Region\nWindow\nAll displays\n' | fuzzel -d) in
+      Region) area=$(slurp); grim -g "$area" - | wl-copy ;;
+      Window) "$0" window ;;
+      'All displays') grim - | wl-copy ;;
+    esac ;;
+  window)
+    area=$(hyprctl -j activewindow | jq -er '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"')
+    grim -g "$area" - | wl-copy ;;
+  power)
+    case $(printf 'Lock\nSuspend\nRestart\nPower off\n' | fuzzel -d) in
+      Lock) hyprlock ;;
+      Suspend) systemctl suspend ;;
+      Restart) systemctl reboot ;;
+      'Power off') systemctl poweroff ;;
+    esac ;;
+  agents)
+    ps -u "$USER" -o comm= | awk '/^(claude|codex|opencode|copilot)$/ {n++} END {print "Agents " n+0}' ;;
+  ddc)
+    op=$(printf 'Brightness +\nBrightness -\nContrast +\nContrast -\n' | fuzzel -d)
+    feature=10
+    [[ $op == Contrast* ]] && feature=12
+    bus=$(ddcutil detect --brief | awk '/I2C bus:/ {print $NF}' | fuzzel -d -p 'Display bus > ')
+    [[ $bus =~ ^/dev/i2c-[0-9]+$ ]] && ddcutil --bus "${bus##*-}" setvcp "$feature" "${op: -1}" 5 ;;
+esac

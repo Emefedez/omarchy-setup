@@ -1,0 +1,29 @@
+# Apps I installed myself, offered by the `apps` component (menu: Apps). Not Omarchy's bundle.
+# id | name | arch (any|x86_64|aarch64) | method | spec | default (on|off)
+# methods: pkg (repo/AUR via yay), flatpak, omarchy (an omarchy-* installer), fn (recipe in modules/70-apps.sh)
+r-commander     | R Commander + TeachStat (Spanish), R language server        | any     | fn      | app_r_commander                      | on
+notecomplete    | NoteComplete (Noteful reader/editor, from noteful-re)         | any     | fn      | app_notecomplete                     | on
+ai-clis         | AI CLIs via mise: claude, codex, copilot, crush, gh, opencode  | any     | fn      | app_ai_clis                          | on
+t3code          | T3 Code (desktop) + backend service                            | any     | pkg     | t3code-bin                           | on
+t1code          | T1 Code (terminal frontend for T3, my fork)                    | any     | fn      | app_t1code                           | on
+claude-desktop  | Claude Desktop                                                 | any     | pkg     | claude-desktop-extra                 | on
+1password       | 1Password                                                      | any     | omarchy | omarchy-install-service-1password    | on
+voxtype         | VoxType dictation (SHIFT + F5)                                 | any     | omarchy | omarchy-voxtype-install              | on
+zed             | Zed editor                                                     | any     | pkg     | zed                                  | on
+imhex           | ImHex hex editor                                               | any     | pkg     | imhex-bin                            | on
+arduino-ide     | Arduino IDE                                                    | any     | flatpak | cc.arduino.arduinoide                | on
+betterbird      | Betterbird (mail)                                              | any     | flatpak | eu.betterbird.Betterbird             | on
+ghidra          | Ghidra                                                         | any     | flatpak | org.ghidra_sre.Ghidra                | on
+wireshark       | Wireshark                                                      | any     | flatpak | org.wireshark.Wireshark              | on
+stm32cubemx     | STM32CubeMX                                                    | any     | pkg     | stm32cubemx                          | on
+stm32cubeide    | STM32CubeIDE (on Asahi it runs in muvm: arm64 component)       | x86_64  | pkg     | stm32cubeide                         | on
+acii-simulador  | ACII simulator (NUCLEO-F401RE + LED&KEY, my patched copy) + Renode | any | fn      | app_acii_simulador                   | on
+jlcone          | JLCONE (JLCPCB)                                                | x86_64  | pkg     | jlcone-bin                           | on
+ps5upload       | ps5upload (PS5 companion) + orbit-queue                        | x86_64  | pkg     | ps5upload-bin                        | on
+spotifast       | Spotifast (Spotify client)                                     | any     | pkg     | spotifast-bin                        | on
+prismlauncher   | Prism Launcher (Minecraft)                                     | any     | pkg     | prismlauncher                        | on
+supertux        | SuperTux Advance                                               | any     | pkg     | supertux-advance                     | on
+guvcview        | guvcview (webcam)                                              | any     | pkg     | guvcview                             | on
+steam           | Steam (native on x86_64; on Asahi it runs through muvm)        | x86_64  | omarchy | omarchy-install-gaming-steam         | on
+blender         | Blender                                                        | x86_64  | pkg     | blender                              | on
+struction       | Struction language tools (from my Struction repo)              | any     | fn      | app_struction                        | off

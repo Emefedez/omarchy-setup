@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export R_PROFILE_USER="$HOME/.local/share/rcommander/startup.R"
+exec R --no-save --quiet

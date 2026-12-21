@@ -1,0 +1,18 @@
+diff --git i/bin/notification-center w/bin/notification-center
+index b1c9d16..5965ea5 100755
+--- i/bin/notification-center
++++ w/bin/notification-center
+@@ -434,7 +434,12 @@ cmd_watch() {
+   # this script can kill. Piped into a `while` loop it would be orphaned every
+   # time the shell reloads its plugins, and a day of reloads is a day of stray
+   # inotifywait processes.
+-  exec 3< <(inotifywait -m -q -e close_write -e moved_to --format '%w%f' \
++  # The shell hands its children SIGPIPE ignored, so a watcher whose reader
++  # died never notices; and a restart can kill this script before the trap
++  # runs. A parent-death signal ends it with this script, however that goes.
++  local guard=()
++  command -v setpriv >/dev/null 2>&1 && guard=(setpriv --pdeathsig TERM)
++  exec 3< <("${guard[@]}" inotifywait -m -q -e close_write -e moved_to --format '%w%f' \
+     "$src_dir" "$src_history" 2>/dev/null)
+   watcher=$!
+   trap 'kill "$watcher" 2>/dev/null' EXIT INT TERM

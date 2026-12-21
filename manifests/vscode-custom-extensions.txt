@@ -1,0 +1,8 @@
+# My own VS Code extensions (not on the marketplace). Installed by the vscode component:
+# the repo is cloned into ~/Work, built, and the newest .vsix it produced is installed.
+# id | repo (Emefedez/…) | folder | build command | vsix (glob, relative to folder)
+local-tools.r-commander-play | r-commander-play | . | make package | dist/*.vsix
+local.stlink-autodebug | stlink-autodebug | . | python3 pack.py | *.vsix
+local-lmdeck.lmdeck-vscode | lmdeck | vscode-extension | python3 build-vsix.py | *.vsix
+local-t1.t1code | t1code | apps/vscode | bun install && bun run package | ../../artifacts/t1code-*.vsix
+struction.struction | Struction | extensions/vscode | npm ci && npx --yes @vscode/vsce package --no-dependencies | *.vsix

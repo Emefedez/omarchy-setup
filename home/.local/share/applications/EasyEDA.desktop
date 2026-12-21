@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=EasyEDA
+Comment=EasyEDA
+Exec=omarchy-launch-webapp "https://pro.easyeda.com/editor"
+Terminal=false
+Type=Application
+Icon=easyeda
+StartupNotify=true

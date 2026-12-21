@@ -1,0 +1,36 @@
+[Default Applications]
+text/plain=nvim.desktop
+text/english=nvim.desktop
+text/x-makefile=nvim.desktop
+text/x-c++hdr=nvim.desktop
+text/x-c++src=nvim.desktop
+text/x-chdr=nvim.desktop
+text/x-csrc=nvim.desktop
+text/x-java=nvim.desktop
+text/x-moc=nvim.desktop
+text/x-pascal=nvim.desktop
+text/x-tcl=nvim.desktop
+text/x-tex=nvim.desktop
+application/x-shellscript=nvim.desktop
+text/x-c=nvim.desktop
+text/x-c++=nvim.desktop
+application/xml=nvim.desktop
+text/xml=nvim.desktop
+text/html=chromium.desktop
+x-scheme-handler/http=chromium.desktop
+x-scheme-handler/https=chromium.desktop
+x-scheme-handler/about=chromium.desktop
+x-scheme-handler/unknown=chromium.desktop
+x-scheme-handler/mailto=HEY.desktop
+x-scheme-handler/jlcone=jlcone.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/claude=com.anthropic.Claude.desktop
+application/x-mswinurl=netmojo.omdrop-links.desktop
+application/x-webloc=netmojo.omdrop-links.desktop
+application/pdf=org.gnome.Evince.desktop
+text/markdown=nvim.desktop
+
+[Added Associations]
+application/pdf=com.github.xournalpp.xournalpp.desktop;org.gnome.Evince.desktop;
+text/markdown=nvim.desktop;vim.desktop;

@@ -1,0 +1,7 @@
+* { font-family: monospace; font-size: 13px; }
+window#waybar { background: #171923; color: #d7dbea; }
+#workspaces button { padding: 0 6px; color: #969db7; }
+#workspaces button.active { color: #94bdff; border-bottom: 2px solid #94bdff; }
+#clock, #custom-agents { color: #96ceff; }
+#battery { padding-right: 10px; }
+#battery.critical { color: #ff8296; }
