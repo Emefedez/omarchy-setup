@@ -125,6 +125,8 @@ keybindings:
   # Close window (Hyprland: SUPER+Q, SUPER+W)
   - commands: ['close']
     bindings: ['lwin+q', 'lwin+w', 'alt+q', 'alt+w']
+  - commands: ['shell-exec powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" force-close']
+    bindings: ['ctrl+shift+q']
 
   # Tiling / window state (Hyprland: J split, T float, F fullscreen, O pin/float, º maximize / Shift+º full fullscreen)
   - commands: ['toggle-tiling-direction']
