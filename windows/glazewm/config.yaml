@@ -64,25 +64,15 @@ window_behavior:
 
 workspaces:
   - name: '1'
-    bind_to_monitor: 0
   - name: '2'
-    bind_to_monitor: 0
   - name: '3'
-    bind_to_monitor: 0
   - name: '4'
-    bind_to_monitor: 0
   - name: '5'
-    bind_to_monitor: 0
   - name: '6'
-    bind_to_monitor: 0
   - name: '7'
-    bind_to_monitor: 0
   - name: '8'
-    bind_to_monitor: 0
   - name: '9'
-    bind_to_monitor: 0
   - name: '10'
-    bind_to_monitor: 1
   - name: 'scratch'
 
 window_rules:
@@ -180,6 +170,26 @@ keybindings:
     bindings: ['lwin+shift+up']
   - commands: ['move --direction down']
     bindings: ['lwin+shift+down']
+
+  # Send focused window to another monitor (workspace in direction)
+  - commands: ['move --workspace-in-direction left']
+    bindings: ['lwin+ctrl+shift+left']
+  - commands: ['move --workspace-in-direction right']
+    bindings: ['lwin+ctrl+shift+right']
+  - commands: ['move --workspace-in-direction up']
+    bindings: ['lwin+ctrl+shift+up']
+  - commands: ['move --workspace-in-direction down']
+    bindings: ['lwin+ctrl+shift+down']
+
+  # Send entire workspace to another monitor
+  - commands: ['move-workspace --direction left']
+    bindings: ['lwin+alt+shift+left']
+  - commands: ['move-workspace --direction right']
+    bindings: ['lwin+alt+shift+right']
+  - commands: ['move-workspace --direction up']
+    bindings: ['lwin+alt+shift+up']
+  - commands: ['move-workspace --direction down']
+    bindings: ['lwin+alt+shift+down']
 
   # Resize (Hyprland: SUPER+- / SUPER+=, plus resize mode on ALT+R)
   - commands: ['resize --width -4%']
