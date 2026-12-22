@@ -4005,7 +4005,27 @@ static void FocusWinItem(const WinItem* it) {
     }
     if (it->hwnd && IsWindow(it->hwnd)) {
         if (IsIconic(it->hwnd)) ShowWindow(it->hwnd, SW_RESTORE);
+        DWORD fgTid = GetWindowThreadProcessId(GetForegroundWindow(), NULL);
+        DWORD myTid = GetCurrentThreadId();
+        DWORD targetTid = GetWindowThreadProcessId(it->hwnd, NULL);
+        if (fgTid && fgTid != myTid) AttachThreadInput(myTid, fgTid, TRUE);
+        if (targetTid && targetTid != myTid) AttachThreadInput(myTid, targetTid, TRUE);
+        BringWindowToTop(it->hwnd);
         SetForegroundWindow(it->hwnd);
+        if (targetTid && targetTid != myTid) AttachThreadInput(myTid, targetTid, FALSE);
+        if (fgTid && fgTid != myTid) AttachThreadInput(myTid, fgTid, FALSE);
+
+        // Move cursor to the focused window's monitor if it is on a different monitor
+        // so GlazeWM's focus_follows_cursor never snaps focus back to the old screen
+        POINT cur;
+        RECT wr;
+        if (GetCursorPos(&cur) && GetWindowRect(it->hwnd, &wr)) {
+            HMONITOR hCur = MonitorFromPoint(cur, MONITOR_DEFAULTTONEAREST);
+            HMONITOR hWin = MonitorFromWindow(it->hwnd, MONITOR_DEFAULTTONEAREST);
+            if (hCur && hWin && hCur != hWin) {
+                SetCursorPos((wr.left + wr.right) / 2, (wr.top + wr.bottom) / 2);
+            }
+        }
     }
 }
 
