@@ -1998,12 +1998,12 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
 
     // OpenDisplay toggle button (left-click toggles headless od-sender, right-click opens GUI)
     g_odRunning = IsProcessRunningW(L"od-sender.exe");
-    const wchar_t* odTxt = L"OD";
-    int odW = MeasureTextW(hdc, g_fontBar, odTxt) + Px(8);
+    const wchar_t* odTxt = L"\u25AD";
+    int odW = MeasureTextW(hdc, g_fontIcon, odTxt) + Px(10);
     g_rcOpenDisplay.right = rx; g_rcOpenDisplay.left = rx - odW; g_rcOpenDisplay.top = 0; g_rcOpenDisplay.bottom = h;
-    DrawTextCell(hdc, g_fontBar, odTxt, &g_rcOpenDisplay,
+    DrawTextCell(hdc, g_fontIcon, odTxt, &g_rcOpenDisplay,
                  g_odRunning ? RGB(158, 206, 106) : (strcmp(g_hoverId, "od") == 0 ? COL_CYAN : COL_MUTED), DT_CENTER);
-    rx = g_rcOpenDisplay.left - Px(6);
+    rx = g_rcOpenDisplay.left - Px(4);
 
     // Focus lock
     const wchar_t* lockTxt = lockedCopy ? L"\U0001F512" : L"\U0001F513";
@@ -3509,18 +3509,17 @@ static void PositionExposeOnRight(void) {
     RECT wa;
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
     int waW = wa.right - wa.left;
-    int waH = wa.bottom - wa.top;
     int margin = Px(12);
-    int availH = waH - margin * 2;
-    if (availH < Px(260)) availH = waH;
+    int taskbarReserve = Px(56);
+    int topY = (wa.top > g_barHeight ? wa.top : g_barHeight) + margin;
+    int availH = wa.bottom - taskbarReserve - margin - topY;
+    if (availH < Px(260)) availH = Px(260);
     int w = waW * 2 / 5;
     if (w < Px(360)) w = Px(360);
     if (w > Px(560)) w = Px(560);
     if (w > waW - margin * 2) w = waW - margin * 2;
-    int h = availH;
     int x = wa.right - w - margin;
-    int y = wa.top + margin;
-    SetWindowPos(g_hwndExpose, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
+    SetWindowPos(g_hwndExpose, HWND_TOPMOST, x, topY, w, availH, SWP_NOACTIVATE);
     LayoutExpose();
 }
 
@@ -4179,8 +4178,31 @@ static LRESULT CALLBACK ExposeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 SelectObject(dis->hDC, oldBr);
             }
 
+            int badgeReserve = 0;
+            if (it->wsName[0]) {
+                int isScratch = (_wcsicmp(it->wsName, L"scratch") == 0);
+                const wchar_t* bTxt = isScratch ? L"S" : it->wsName;
+                COLORREF wsCol = GetWorkspaceColor(it->wsName);
+                int bSz = Px(22);
+                int bx = dis->rcItem.right - bSz - Px(10);
+                int by = dis->rcItem.top + (dis->rcItem.bottom - dis->rcItem.top - bSz) / 2;
+                RECT br = { bx, by, bx + bSz, by + bSz };
+                HBRUSH bBr = CreateSolidBrush(wsCol);
+                FillRect(dis->hDC, &br, bBr);
+                DeleteObject(bBr);
+                if (isScratch) {
+                    HPEN oldP = (HPEN)SelectObject(dis->hDC, g_penBorder);
+                    HBRUSH oldBr = (HBRUSH)SelectObject(dis->hDC, GetStockObject(NULL_BRUSH));
+                    Rectangle(dis->hDC, br.left, br.top, br.right, br.bottom);
+                    SelectObject(dis->hDC, oldBr);
+                    SelectObject(dis->hDC, oldP);
+                }
+                DrawTextCell(dis->hDC, g_fontRowBold, bTxt, &br, isScratch ? COL_FG : COL_BG, DT_CENTER);
+                badgeReserve = bSz + Px(12);
+            }
+
             int tx = ix + iconSz + Px(10);
-            int right = dis->rcItem.right - Px(10);
+            int right = dis->rcItem.right - Px(10) - badgeReserve;
             RECT tr1 = { tx, dis->rcItem.top + Px(4), right, dis->rcItem.top + Px(23) };
             RECT tr2 = { tx, dis->rcItem.top + Px(22), right, dis->rcItem.top + Px(38) };
             DrawTextCell(dis->hDC, g_fontRowBold, it->title, &tr1, sel ? RGB(255,255,255) : COL_FG, DT_LEFT | DT_END_ELLIPSIS);
