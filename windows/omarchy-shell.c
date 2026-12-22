@@ -80,6 +80,11 @@ static wchar_t g_configDir[MAX_PATH];
 static HWND g_hwndBar = NULL;
 static HWND g_hwndCtrl = NULL;
 static HWND g_hwndExpose = NULL;
+static HWND g_hwndScratch = NULL;
+static HWND g_hwndScratchEdit = NULL;
+static int g_scratchVisible = 0;
+#define ID_SCRATCH_EDIT 2050
+#define TIMER_SCRATCH_HIDE 2051
 static HWND g_hwndTerm = NULL;
 static HWND g_hwndProcMon = NULL;
 static HWND g_hwndExpFilter = NULL;
@@ -1996,13 +2001,28 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
     DrawTextCell(hdc, g_fontIcon, ctrlTxt, &g_rcCtrl, strcmp(g_hoverId, "ctrl") == 0 ? COL_CYAN : COL_ACCENT, DT_CENTER);
     rx = g_rcCtrl.left - Px(4);
 
-    // OpenDisplay toggle button (left-click toggles headless od-sender, right-click opens GUI)
+    // OpenDisplay toggle button (left-click opens OpenDisplay GUI)
     g_odRunning = IsProcessRunningW(L"od-sender.exe");
-    const wchar_t* odTxt = L"\u25AD";
-    int odW = MeasureTextW(hdc, g_fontIcon, odTxt) + Px(10);
+    int odW = Px(22);
     g_rcOpenDisplay.right = rx; g_rcOpenDisplay.left = rx - odW; g_rcOpenDisplay.top = 0; g_rcOpenDisplay.bottom = h;
-    DrawTextCell(hdc, g_fontIcon, odTxt, &g_rcOpenDisplay,
-                 g_odRunning ? RGB(158, 206, 106) : (strcmp(g_hoverId, "od") == 0 ? COL_CYAN : COL_MUTED), DT_CENTER);
+    {
+        COLORREF odCol = g_odRunning ? RGB(158, 206, 106) : (strcmp(g_hoverId, "od") == 0 ? COL_CYAN : COL_MUTED);
+        HPEN odPen = CreatePen(PS_SOLID, 1, odCol);
+        HPEN oldP = (HPEN)SelectObject(hdc, odPen);
+        HBRUSH oldBr = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
+        int mx = g_rcOpenDisplay.left + (odW - Px(14)) / 2;
+        int my = (h - Px(12)) / 2;
+        int mw = Px(14), mh = Px(9);
+        Rectangle(hdc, mx, my, mx + mw, my + mh);
+        int cx = mx + mw / 2;
+        MoveToEx(hdc, cx, my + mh, NULL);
+        LineTo(hdc, cx, my + mh + Px(2));
+        MoveToEx(hdc, cx - Px(4), my + mh + Px(2), NULL);
+        LineTo(hdc, cx + Px(4) + 1, my + mh + Px(2));
+        SelectObject(hdc, oldBr);
+        SelectObject(hdc, oldP);
+        DeleteObject(odPen);
+    }
     rx = g_rcOpenDisplay.left - Px(4);
 
     // Focus lock
@@ -2143,6 +2163,151 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
     SelectObject(hdc, oldBmp);
     DeleteObject(bmp);
     DeleteDC(hdc);
+}
+
+static LRESULT CALLBACK ScratchWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_CREATE: {
+            DragAcceptFiles(hwnd, TRUE);
+            g_hwndScratchEdit = CreateWindowExW(
+                0, L"EDIT", L"",
+                WS_CHILD | WS_VISIBLE | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN,
+                Px(10), Px(28), Px(320), Px(220),
+                hwnd, (HMENU)ID_SCRATCH_EDIT, g_hInst, NULL);
+            if (g_fontBar) SendMessageW(g_hwndScratchEdit, WM_SETFONT, (WPARAM)g_fontBar, TRUE);
+            wchar_t spath[MAX_PATH];
+            wsprintfW(spath, L"%s\\scratchpad.txt", g_configDir);
+            HANDLE hf = CreateFileW(spath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (hf != INVALID_HANDLE_VALUE) {
+                DWORD sz = GetFileSize(hf, NULL);
+                if (sz > 0 && sz < 65536) {
+                    char* buf = (char*)calloc(1, sz + 1);
+                    DWORD rd = 0;
+                    if (buf && ReadFile(hf, buf, sz, &rd, NULL)) {
+                        int wlen = MultiByteToWideChar(CP_UTF8, 0, buf, (int)rd, NULL, 0);
+                        if (wlen > 0) {
+                            wchar_t* wbuf = (wchar_t*)calloc(wlen + 1, sizeof(wchar_t));
+                            if (wbuf) {
+                                MultiByteToWideChar(CP_UTF8, 0, buf, (int)rd, wbuf, wlen);
+                                SetWindowTextW(g_hwndScratchEdit, wbuf);
+                                free(wbuf);
+                            }
+                        }
+                    }
+                    free(buf);
+                }
+                CloseHandle(hf);
+            }
+            return 0;
+        }
+        case WM_COMMAND:
+            if (LOWORD(wp) == ID_SCRATCH_EDIT && HIWORD(wp) == EN_CHANGE) {
+                int len = GetWindowTextLengthW(g_hwndScratchEdit);
+                if (len >= 0 && len < 32768) {
+                    wchar_t* wbuf = (wchar_t*)calloc(len + 1, sizeof(wchar_t));
+                    if (wbuf) {
+                        GetWindowTextW(g_hwndScratchEdit, wbuf, len + 1);
+                        int ulen = WideCharToMultiByte(CP_UTF8, 0, wbuf, len, NULL, 0, NULL, NULL);
+                        char* ubuf = (char*)calloc(ulen + 1, 1);
+                        if (ubuf) {
+                            WideCharToMultiByte(CP_UTF8, 0, wbuf, len, ubuf, ulen, NULL, NULL);
+                            wchar_t spath[MAX_PATH];
+                            wsprintfW(spath, L"%s\\scratchpad.txt", g_configDir);
+                            HANDLE hf = CreateFileW(spath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+                            if (hf != INVALID_HANDLE_VALUE) {
+                                DWORD wr = 0;
+                                WriteFile(hf, ubuf, (DWORD)ulen, &wr, NULL);
+                                CloseHandle(hf);
+                            }
+                            free(ubuf);
+                        }
+                        free(wbuf);
+                    }
+                }
+            }
+            return 0;
+        case WM_DROPFILES: {
+            HDROP hDrop = (HDROP)wp;
+            UINT count = DragQueryFileW(hDrop, 0xFFFFFFFF, NULL, 0);
+            for (UINT i = 0; i < count; i++) {
+                wchar_t fpath[MAX_PATH];
+                if (DragQueryFileW(hDrop, i, fpath, MAX_PATH) > 0) {
+                    int len = GetWindowTextLengthW(g_hwndScratchEdit);
+                    SendMessageW(g_hwndScratchEdit, EM_SETSEL, len, len);
+                    if (len > 0) SendMessageW(g_hwndScratchEdit, EM_REPLACESEL, TRUE, (LPARAM)L"\r\n");
+                    SendMessageW(g_hwndScratchEdit, EM_REPLACESEL, TRUE, (LPARAM)fpath);
+                }
+            }
+            DragFinish(hDrop);
+            return 0;
+        }
+        case WM_CTLCOLOREDIT: {
+            HDC hdc = (HDC)wp;
+            SetTextColor(hdc, COL_FG);
+            SetBkColor(hdc, COL_CARD);
+            return (LRESULT)g_brCard;
+        }
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC hdc = BeginPaint(hwnd, &ps);
+            RECT rc; GetClientRect(hwnd, &rc);
+            FillRect(hdc, &rc, g_brBg);
+            HPEN oldP = (HPEN)SelectObject(hdc, g_penAccent);
+            HBRUSH oldBr = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
+            Rectangle(hdc, 0, 0, rc.right, rc.bottom);
+            SelectObject(hdc, oldBr);
+            SelectObject(hdc, oldP);
+            RECT hr = { Px(10), Px(6), rc.right - Px(10), Px(24) };
+            DrawTextCell(hdc, g_fontBar, L"SCRATCHPAD  (drop files here)", &hr, COL_ACCENT, DT_LEFT);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        case WM_TIMER:
+            if (wp == TIMER_SCRATCH_HIDE && g_scratchVisible) {
+                POINT cur; GetCursorPos(&cur);
+                POINT local = cur;
+                ScreenToClient(g_hwndBar, &local);
+                RECT src; GetWindowRect(hwnd, &src);
+                HWND fg = GetForegroundWindow();
+                if (!PtInRect(&g_rcApps, local) && !PtInRect(&src, cur) && fg != hwnd) {
+                    ShowWindow(hwnd, SW_HIDE);
+                    g_scratchVisible = 0;
+                    KillTimer(hwnd, TIMER_SCRATCH_HIDE);
+                }
+            }
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void EnsureScratchpadCreated(void) {
+    if (g_hwndScratch) return;
+    WNDCLASSEXW wc = { sizeof(wc) };
+    wc.lpfnWndProc = ScratchWndProc;
+    wc.hInstance = g_hInst;
+    wc.lpszClassName = L"OmalikeScratchpad";
+    wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wc.hbrBackground = g_brBg;
+    RegisterClassExW(&wc);
+    g_hwndScratch = CreateWindowExW(
+        WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+        L"OmalikeScratchpad", L"Scratchpad",
+        WS_POPUP,
+        0, 0, Px(340), Px(260),
+        NULL, NULL, g_hInst, NULL);
+}
+
+static void ShowScratchpadAtApps(void) {
+    EnsureScratchpadCreated();
+    if (!g_hwndScratch) return;
+    RECT br; GetWindowRect(g_hwndBar, &br);
+    int sw = Px(340), sh = Px(260);
+    int x = br.left + (g_rcApps.left + g_rcApps.right - sw) / 2;
+    if (x < br.left) x = br.left;
+    int y = br.bottom;
+    SetWindowPos(g_hwndScratch, HWND_TOPMOST, x, y, sw, sh, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    g_scratchVisible = 1;
+    SetTimer(g_hwndScratch, TIMER_SCRATCH_HIDE, 250, NULL);
 }
 
 static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -2308,6 +2473,7 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             const char* id = BarHitTest(x, y);
             if (strcmp(id, g_hoverId) != 0) {
                 lstrcpynA(g_hoverId, id, sizeof(g_hoverId));
+                if (strcmp(id, "apps") == 0) ShowScratchpadAtApps();
                 InvalidateRect(hwnd, NULL, FALSE);
                 TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hwnd, 0 };
                 TrackMouseEvent(&tme);
