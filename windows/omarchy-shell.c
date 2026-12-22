@@ -216,6 +216,8 @@ static int g_odPrevRunning = 0;
 static HWND g_hwndSecBars[4] = {0};
 static int g_secBarCount = 0;
 static int g_lastMonCount = 0;
+static HWND g_dragWinHwnd = NULL;
+static HMONITOR g_dragStartMon = NULL;
 
 static COLORREF GetWorkspaceColor(const wchar_t* ws) {
     if (!ws || !ws[0]) return COL_ACCENT;
@@ -2607,6 +2609,48 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (GetSystemPowerStatus(&sps) && sps.ACLineStatus != 255 && sps.ACLineStatus != g_lastAcLine) {
                         g_lastAcLine = sps.ACLineStatus;
                         SetPowerScheme(sps.ACLineStatus == 1 ? &GUID_HIGH_PERF : &GUID_BALANCED);
+                    }
+                }
+                // Win+drag cross-monitor detection: as soon as cursor touches another monitor, move window to that monitor's workspace
+                {
+                    int lbtn = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+                    if (lbtn) {
+                        if (!g_dragWinHwnd) {
+                            int winHeld = ((GetAsyncKeyState(VK_LWIN) & 0x8000) != 0) || ((GetAsyncKeyState(VK_RWIN) & 0x8000) != 0);
+                            if (winHeld) {
+                                HWND fg = GetForegroundWindow();
+                                if (fg && fg != g_hwndBar && fg != g_hwndExpose && fg != g_hwndCtrl && fg != g_hwndScratch) {
+                                    g_dragWinHwnd = fg;
+                                    g_dragStartMon = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+                                }
+                            }
+                        } else {
+                            POINT curPt;
+                            if (GetCursorPos(&curPt)) {
+                                HMONITOR curMon = MonitorFromPoint(curPt, MONITOR_DEFAULTTONEAREST);
+                                if (curMon && g_dragStartMon && curMon != g_dragStartMon) {
+                                    MONITORINFO mi0; mi0.cbSize = sizeof(mi0);
+                                    MONITORINFO mi1; mi1.cbSize = sizeof(mi1);
+                                    if (GetMonitorInfoW(g_dragStartMon, &mi0) && GetMonitorInfoW(curMon, &mi1)) {
+                                        int cx0 = (mi0.rcMonitor.left + mi0.rcMonitor.right) / 2;
+                                        int cy0 = (mi0.rcMonitor.top + mi0.rcMonitor.bottom) / 2;
+                                        int cx1 = (mi1.rcMonitor.left + mi1.rcMonitor.right) / 2;
+                                        int cy1 = (mi1.rcMonitor.top + mi1.rcMonitor.bottom) / 2;
+                                        int dx = cx1 - cx0, dy = cy1 - cy0;
+                                        const char* dir = (abs(dx) >= abs(dy))
+                                            ? (dx > 0 ? "right" : "left")
+                                            : (dy > 0 ? "down" : "up");
+                                        char cmd[96];
+                                        snprintf(cmd, sizeof(cmd), "command move --workspace-in-direction %s", dir);
+                                        WsSendText(cmd);
+                                        g_dragStartMon = curMon;
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        g_dragWinHwnd = NULL;
+                        g_dragStartMon = NULL;
                     }
                 }
                 // Top-center hotzone dwell trigger for Expose
