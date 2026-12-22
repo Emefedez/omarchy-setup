@@ -2357,7 +2357,7 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                             else if ((now - g_dwellStart >= 180) && (now - g_lastHotbar >= 1200)) {
                                 g_lastHotbar = now;
                                 g_dwellStart = 0;
-                                ToggleExpose();
+                                ShowScratchpadAtApps();
                             }
                         } else {
                             g_dwellStart = 0;
