@@ -3986,10 +3986,11 @@ static void GetFocusedMonitorWorkArea(RECT* outWork, int* outIsPrimary) {
     HMONITOR hm = NULL;
     POINT pt;
     if (GetCursorPos(&pt)) hm = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
-    HWND fg = GetForegroundWindow();
-    if (fg && fg != g_hwndExpose && fg != g_hwndBar && fg != g_hwndScratch) {
-        HMONITOR hfg = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
-        if (hfg) hm = hfg;
+    if (!hm) {
+        HWND fg = GetForegroundWindow();
+        if (fg && fg != g_hwndExpose && fg != g_hwndBar && fg != g_hwndScratch) {
+            hm = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+        }
     }
     MONITORINFO mi; mi.cbSize = sizeof(mi);
     if (hm && GetMonitorInfoW(hm, &mi)) {
