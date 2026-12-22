@@ -2331,16 +2331,9 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             } else if (strcmp(id, "apps") == 0) {
                 ToggleExpose();
             } else if (strcmp(id, "od") == 0) {
-                wchar_t odExe[MAX_PATH];
-                if (IsProcessRunningW(L"od-sender.exe")) {
-                    KillProcessByNameW(L"od-sender.exe");
-                    g_odRunning = 0;
-                } else {
-                    wsprintfW(odExe, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\od-sender.exe", g_configDir);
-                    LaunchHidden(odExe, L"");
-                    g_odRunning = 1;
-                }
-                InvalidateRect(hwnd, NULL, FALSE);
+                wchar_t odGui[MAX_PATH];
+                wsprintfW(odGui, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\OpenDisplay.exe", g_configDir);
+                LaunchHidden(odGui, L"");
             } else if (strcmp(id, "cpu") == 0) {
                 ToggleProcMon(0);
             } else if (strcmp(id, "mem") == 0) {
