@@ -94,10 +94,12 @@ namespace OmarchyTopBar
         private double MemTotalG = 0;
         private int BatPct = 100;
         private bool BatCharging = true;
+        private bool OpenDisplayRunning = false;
         private string ClockText = "";
 
         private Rectangle RectMenu;
         private Rectangle RectApps;
+        private Rectangle RectOpenDisplay;
         private Rectangle RectFocus;
         private Rectangle RectCtrl;
         private string HoverId = "";
@@ -245,6 +247,11 @@ namespace OmarchyTopBar
                               ((ps.BatteryChargeStatus & BatteryChargeStatus.Charging) != 0);
             }
             catch { }
+            try
+            {
+                OpenDisplayRunning = Process.GetProcessesByName("od-sender").Length > 0;
+            }
+            catch { OpenDisplayRunning = false; }
         }
 
         private string RunGlazeQuery(string args)
@@ -380,6 +387,7 @@ namespace OmarchyTopBar
         {
             if (RectMenu.Contains(pt)) return "menu";
             if (RectApps.Contains(pt)) return "apps";
+            if (RectOpenDisplay.Contains(pt)) return "od";
             if (RectFocus.Contains(pt)) return "focus";
             if (RectCtrl.Contains(pt)) return "ctrl";
             lock (StateLock)
@@ -403,8 +411,35 @@ namespace OmarchyTopBar
 
         private void OnMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button != MouseButtons.Left) return;
+            if (e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;
             string id = HitTest(e.Location);
+            if (id == "od")
+            {
+                string odDir = Path.Combine(ConfigDir, "opendisplay", "od-sender-x86_64-pc-windows-msvc");
+                if (e.Button == MouseButtons.Right)
+                {
+                    LaunchExe(Path.Combine(odDir, "OpenDisplay.exe"), "");
+                    return;
+                }
+                try
+                {
+                    var procs = Process.GetProcessesByName("od-sender");
+                    if (procs.Length > 0)
+                    {
+                        foreach (var p in procs) { try { p.Kill(); } catch { } }
+                        OpenDisplayRunning = false;
+                    }
+                    else
+                    {
+                        LaunchExe(Path.Combine(odDir, "od-sender.exe"), "");
+                        OpenDisplayRunning = true;
+                    }
+                    Invalidate();
+                }
+                catch { }
+                return;
+            }
+            if (e.Button != MouseButtons.Left) return;
             if (id == "menu" || id == "ctrl")
             {
                 string exe = Path.Combine(ConfigDir, "control.exe");
@@ -534,6 +569,15 @@ namespace OmarchyTopBar
             TextRenderer.DrawText(g, ctrlTxt, IconFont, RectCtrl, HoverId == "ctrl" ? Cyan : Accent,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             rx = RectCtrl.Left - gap;
+
+            // OpenDisplay button (left-click toggles headless od-sender, right-click opens GUI)
+            string odTxt = "OD";
+            Size odSz = TextRenderer.MeasureText(g, odTxt, BarFont);
+            RectOpenDisplay = new Rectangle(rx - odSz.Width - Px(2), 0, odSz.Width + Px(4), h);
+            Color odColor = OpenDisplayRunning ? Color.FromArgb(158, 206, 106) : (HoverId == "od" ? Cyan : Muted);
+            TextRenderer.DrawText(g, odTxt, BarFont, RectOpenDisplay, odColor,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+            rx = RectOpenDisplay.Left - gap;
 
             // Lock icon (focus lock)
             string lockTxt = lockedCopy ? "\uD83D\uDD12" : "\uD83D\uDD13";
