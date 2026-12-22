@@ -102,6 +102,8 @@ namespace OmarchyTopBar
         private Rectangle RectOpenDisplay;
         private Rectangle RectFocus;
         private Rectangle RectCtrl;
+        private ScratchpadForm Scratchpad;
+        private System.Windows.Forms.Timer ScratchHoverTimer;
         private string HoverId = "";
         private bool AppBarRegistered = false;
         private readonly uint CallbackMsg = 0x0400 + 42;
@@ -180,6 +182,19 @@ namespace OmarchyTopBar
                 if (CpuCounter != null) CpuCounter.Dispose();
             };
             Load += (s, e) => RegisterAppBar();
+            Scratchpad = new ScratchpadForm(Bg, Fg, Muted, Accent, Cyan, ConfigDir, DpiScale);
+            ScratchHoverTimer = new System.Windows.Forms.Timer { Interval = 250 };
+            ScratchHoverTimer.Tick += (s, e) =>
+            {
+                if (Scratchpad == null || !Scratchpad.Visible) { ScratchHoverTimer.Stop(); return; }
+                Point cur = Cursor.Position;
+                Point local = PointToClient(cur);
+                if (!RectApps.Contains(local) && !Scratchpad.Bounds.Contains(cur) && !Scratchpad.ContainsFocus)
+                {
+                    Scratchpad.Hide();
+                    ScratchHoverTimer.Stop();
+                }
+            };
         }
 
         private void RegisterAppBar()
@@ -405,6 +420,14 @@ namespace OmarchyTopBar
             {
                 HoverId = id;
                 Cursor = id.Length > 0 ? Cursors.Hand : Cursors.Default;
+                if (id == "apps" && Scratchpad != null)
+                {
+                    int x = Left + RectApps.Left + (RectApps.Width - Scratchpad.Width) / 2;
+                    int y = Bottom;
+                    Scratchpad.Location = new Point(Math.Max(0, x), y);
+                    if (!Scratchpad.Visible) Scratchpad.Show(this);
+                    if (!ScratchHoverTimer.Enabled) ScratchHoverTimer.Start();
+                }
                 Invalidate();
             }
         }
@@ -613,6 +636,158 @@ namespace OmarchyTopBar
             Size clkSz = TextRenderer.MeasureText(g, ClockText, BarFont);
             var clkR = new Rectangle(rx - clkSz.Width, 0, clkSz.Width, h);
             TextRenderer.DrawText(g, ClockText, BarFont, clkR, Cyan, TextFormatFlags.VerticalCenter | TextFormatFlags.Right);
+        }
+    }
+
+    class ScratchpadForm : Form
+    {
+        private readonly TextBox NoteBox;
+        private readonly ListBox FileList;
+        private readonly string SavePath;
+        private readonly Color Bg;
+        private readonly Color Card = Color.FromArgb(36, 40, 59);
+        private readonly Color Fg;
+        private readonly Color Muted;
+        private readonly Color Accent;
+        private readonly double DpiScale;
+
+        private int Px(double v) { return (int)Math.Round(v * DpiScale); }
+
+        public ScratchpadForm(Color bg, Color fg, Color muted, Color accent, Color cyan, string configDir, double dpiScale)
+        {
+            Bg = bg; Fg = fg; Muted = muted; Accent = accent; DpiScale = dpiScale;
+            SavePath = Path.Combine(configDir, "scratchpad.txt");
+
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Bg;
+            ForeColor = Fg;
+            Size = new Size(Px(340), Px(270));
+            AllowDrop = true;
+
+            var header = new Label
+            {
+                Text = "SCRATCHPAD",
+                Font = new Font("Consolas", 8.5f, FontStyle.Bold),
+                ForeColor = Accent,
+                BackColor = Bg,
+                Location = new Point(Px(10), Px(7)),
+                AutoSize = true
+            };
+            Controls.Add(header);
+
+            var clearBtn = new Label
+            {
+                Text = "clear",
+                Font = new Font("Consolas", 8.0f),
+                ForeColor = Muted,
+                BackColor = Bg,
+                Cursor = Cursors.Hand,
+                Location = new Point(Width - Px(62), Px(7)),
+                AutoSize = true
+            };
+            clearBtn.MouseEnter += (s, e) => clearBtn.ForeColor = cyan;
+            clearBtn.MouseLeave += (s, e) => clearBtn.ForeColor = Muted;
+            clearBtn.Click += (s, e) =>
+            {
+                NoteBox.Clear();
+                FileList.Items.Clear();
+                try { if (File.Exists(SavePath)) File.Delete(SavePath); } catch { }
+            };
+            Controls.Add(clearBtn);
+
+            var closeBtn = new Label
+            {
+                Text = "x",
+                Font = new Font("Consolas", 8.5f, FontStyle.Bold),
+                ForeColor = Muted,
+                BackColor = Bg,
+                Cursor = Cursors.Hand,
+                Location = new Point(Width - Px(20), Px(6)),
+                AutoSize = true
+            };
+            closeBtn.MouseEnter += (s, e) => closeBtn.ForeColor = fg;
+            closeBtn.MouseLeave += (s, e) => closeBtn.ForeColor = Muted;
+            closeBtn.Click += (s, e) => Hide();
+            Controls.Add(closeBtn);
+
+            NoteBox = new TextBox
+            {
+                Multiline = true,
+                ScrollBars = ScrollBars.Vertical,
+                Font = new Font("Consolas", 9.0f),
+                BackColor = Card,
+                ForeColor = Fg,
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(Px(10), Px(28)),
+                Size = new Size(Width - Px(20), Px(135)),
+                AllowDrop = true
+            };
+            if (File.Exists(SavePath))
+            {
+                try { NoteBox.Text = File.ReadAllText(SavePath, Encoding.UTF8); } catch { }
+            }
+            NoteBox.TextChanged += (s, e) =>
+            {
+                try { File.WriteAllText(SavePath, NoteBox.Text, Encoding.UTF8); } catch { }
+            };
+            Controls.Add(NoteBox);
+
+            var filesLabel = new Label
+            {
+                Text = "drop files here (double-click to open)",
+                Font = new Font("Consolas", 7.8f),
+                ForeColor = Muted,
+                BackColor = Bg,
+                Location = new Point(Px(10), Px(170)),
+                AutoSize = true
+            };
+            Controls.Add(filesLabel);
+
+            FileList = new ListBox
+            {
+                Font = new Font("Consolas", 8.5f),
+                BackColor = Card,
+                ForeColor = Fg,
+                BorderStyle = BorderStyle.FixedSingle,
+                Location = new Point(Px(10), Px(188)),
+                Size = new Size(Width - Px(20), Px(72)),
+                AllowDrop = true
+            };
+            FileList.DoubleClick += (s, e) =>
+            {
+                var path = FileList.SelectedItem as string;
+                if (!string.IsNullOrEmpty(path) && (File.Exists(path) || Directory.Exists(path)))
+                {
+                    try { Process.Start(path); } catch { }
+                }
+            };
+            Controls.Add(FileList);
+
+            DragEventHandler onDragEnter = (s, e) =>
+            {
+                if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy;
+            };
+            DragEventHandler onDragDrop = (s, e) =>
+            {
+                var files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (files == null) return;
+                foreach (var f in files)
+                {
+                    if (!FileList.Items.Contains(f)) FileList.Items.Add(f);
+                }
+            };
+            DragEnter += onDragEnter; DragDrop += onDragDrop;
+            NoteBox.DragEnter += onDragEnter; NoteBox.DragDrop += onDragDrop;
+            FileList.DragEnter += onDragEnter; FileList.DragDrop += onDragDrop;
+
+            Paint += (s, e) =>
+            {
+                using (var pen = new Pen(Accent, 1))
+                    e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+            };
         }
     }
 
