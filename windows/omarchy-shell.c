@@ -2394,6 +2394,34 @@ static LRESULT CALLBACK SecBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+static void RegisterSecAppBar(HWND hwnd, RECT monRc) {
+    APPBARDATA abd;
+    ZeroMemory(&abd, sizeof(abd));
+    abd.cbSize = sizeof(abd);
+    abd.hWnd = hwnd;
+    abd.uCallbackMessage = WM_APP + 43;
+    SHAppBarMessage(ABM_NEW, &abd);
+    abd.uEdge = ABE_TOP;
+    abd.rc.left = monRc.left;
+    abd.rc.top = monRc.top;
+    abd.rc.right = monRc.right;
+    abd.rc.bottom = monRc.top + g_barHeight;
+    SHAppBarMessage(ABM_QUERYPOS, &abd);
+    abd.rc.bottom = abd.rc.top + g_barHeight;
+    SHAppBarMessage(ABM_SETPOS, &abd);
+    SetWindowPos(hwnd, HWND_TOPMOST, abd.rc.left, abd.rc.top,
+                 abd.rc.right - abd.rc.left, g_barHeight,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
+static void UnregisterSecAppBar(HWND hwnd) {
+    APPBARDATA abd;
+    ZeroMemory(&abd, sizeof(abd));
+    abd.cbSize = sizeof(abd);
+    abd.hWnd = hwnd;
+    SHAppBarMessage(ABM_REMOVE, &abd);
+}
+
 static BOOL CALLBACK EnumSecMonProc(HMONITOR hMon, HDC hdcMon, LPRECT lprcMon, LPARAM dwData) {
     (void)hdcMon; (void)lprcMon; (void)dwData;
     MONITORINFO mi; mi.cbSize = sizeof(mi);
@@ -2408,7 +2436,10 @@ static BOOL CALLBACK EnumSecMonProc(HMONITOR hMon, HDC hdcMon, LPRECT lprcMon, L
                 WS_POPUP | WS_VISIBLE,
                 x, y, w, g_barHeight,
                 NULL, NULL, g_hInst, NULL);
-            if (hSec) g_hwndSecBars[g_secBarCount++] = hSec;
+            if (hSec) {
+                RegisterSecAppBar(hSec, mi.rcMonitor);
+                g_hwndSecBars[g_secBarCount++] = hSec;
+            }
         }
     }
     return TRUE;
@@ -2426,13 +2457,17 @@ static void SyncSecondaryBars(void) {
         classReg = 1;
     }
     for (int i = 0; i < g_secBarCount; i++) {
-        if (g_hwndSecBars[i]) DestroyWindow(g_hwndSecBars[i]);
+        if (g_hwndSecBars[i]) {
+            UnregisterSecAppBar(g_hwndSecBars[i]);
+            DestroyWindow(g_hwndSecBars[i]);
+        }
         g_hwndSecBars[i] = NULL;
     }
     g_secBarCount = 0;
     g_lastMonCount = GetSystemMetrics(SM_CMONITORS);
     if (g_lastMonCount > 1) {
         EnumDisplayMonitors(NULL, NULL, EnumSecMonProc, 0);
+        WsSendText("command wm-redraw");
     }
 }
 
