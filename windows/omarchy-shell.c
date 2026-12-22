@@ -205,7 +205,60 @@ static int g_focusLocked = 0;
 static int g_appBarReg = 0;
 static int g_barHeight = 24;
 
-static RECT g_rcMenu, g_rcApps, g_rcFocus, g_rcCtrl, g_rcTopCpu, g_rcTopMem, g_rcTopBat;
+static RECT g_rcMenu, g_rcApps, g_rcOpenDisplay, g_rcFocus, g_rcCtrl, g_rcTopCpu, g_rcTopMem, g_rcTopBat;
+static int g_odRunning = 0;
+
+static COLORREF GetWorkspaceColor(const wchar_t* ws) {
+    if (!ws || !ws[0]) return COL_ACCENT;
+    if (_wcsicmp(ws, L"scratch") == 0) return RGB(15, 20, 38); // Very dark blue / black
+    if (lstrcmpW(ws, L"1") == 0) return RGB(158, 206, 106);    // Green
+    if (lstrcmpW(ws, L"2") == 0) return RGB(247, 118, 142);    // Red
+    if (lstrcmpW(ws, L"3") == 0) return RGB(224, 175, 104);    // Yellow
+    if (lstrcmpW(ws, L"4") == 0) return RGB(255, 158, 100);    // Orange
+    if (lstrcmpW(ws, L"5") == 0) return RGB(187, 154, 247);    // Purple
+    if (lstrcmpW(ws, L"6") == 0) return RGB(125, 207, 255);    // Cyan
+    if (lstrcmpW(ws, L"7") == 0) return RGB(115, 218, 202);    // Teal
+    if (lstrcmpW(ws, L"8") == 0) return RGB(255, 122, 147);    // Rose
+    if (lstrcmpW(ws, L"9") == 0) return RGB(157, 124, 216);    // Lavender
+    return COL_ACCENT;                                          // Default blue
+}
+
+static COLORREF DimColor(COLORREF c, double factor) {
+    int bgR = GetRValue(COL_BG), bgG = GetGValue(COL_BG), bgB = GetBValue(COL_BG);
+    int r = (int)(bgR + (GetRValue(c) - bgR) * factor + 0.5);
+    int g = (int)(bgG + (GetGValue(c) - bgG) * factor + 0.5);
+    int b = (int)(bgB + (GetBValue(c) - bgB) * factor + 0.5);
+    return RGB(r, g, b);
+}
+
+static int IsProcessRunningW(const wchar_t* exeName) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0;
+    PROCESSENTRY32W pe; pe.dwSize = sizeof(pe);
+    int found = 0;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (_wcsicmp(pe.szExeFile, exeName) == 0) { found = 1; break; }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return found;
+}
+
+static void KillProcessByNameW(const wchar_t* exeName) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    PROCESSENTRY32W pe; pe.dwSize = sizeof(pe);
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (_wcsicmp(pe.szExeFile, exeName) == 0) {
+                HANDLE hp = OpenProcess(PROCESS_TERMINATE, FALSE, pe.th32ProcessID);
+                if (hp) { TerminateProcess(hp, 0); CloseHandle(hp); }
+            }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+}
 static char g_hoverId[48] = "";
 
 // On-demand Process Monitor popup (0 background work when closed!)
@@ -1793,6 +1846,7 @@ static const char* BarHitTest(int x, int y) {
     POINT pt = { x, y };
     if (PtInRect(&g_rcMenu, pt)) return "menu";
     if (PtInRect(&g_rcApps, pt)) return "apps";
+    if (PtInRect(&g_rcOpenDisplay, pt)) return "od";
     if (PtInRect(&g_rcTopCpu, pt)) return "cpu";
     if (PtInRect(&g_rcTopMem, pt)) return "mem";
     if (PtInRect(&g_rcTopBat, pt)) return "bat";
@@ -1871,25 +1925,30 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
         snprintf(hkey, sizeof(hkey), "ws:%s", nm);
 
         if (wsCopy[i].isScratch) {
-            // Subtle compact pill for active scratchpad workspace
+            // Very dark blue/black pill for scratchpad workspace
             RECT pill = { wr.left + Px(2), Px(4), wr.right - Px(2), h - Px(4) };
-            FillRect(hdc, &pill, wsCopy[i].hasFocus ? g_brSel : g_brCard);
+            HBRUSH scratchBr = CreateSolidBrush(RGB(15, 20, 38));
+            FillRect(hdc, &pill, scratchBr);
+            DeleteObject(scratchBr);
             HPEN oldP = (HPEN)SelectObject(hdc, wsCopy[i].hasFocus ? g_penAccent : g_penBorder);
             HBRUSH oldBr = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
             Rectangle(hdc, pill.left, pill.top, pill.right, pill.bottom);
             SelectObject(hdc, oldBr);
             SelectObject(hdc, oldP);
-            DrawTextCell(hdc, g_fontBar, label, &wr, wsCopy[i].hasFocus ? COL_CYAN : COL_ACCENT, DT_CENTER);
+            DrawTextCell(hdc, g_fontBar, label, &wr, wsCopy[i].hasFocus ? COL_CYAN : COL_FG, DT_CENTER);
         } else {
-            COLORREF c = wsCopy[i].hasFocus ? COL_ACCENT :
-                         wsCopy[i].isDisplayed ? COL_FG :
-                         (strcmp(g_hoverId, hkey) == 0 ? COL_TITLE : COL_MUTED);
+            COLORREF wsCol = GetWorkspaceColor(wsCopy[i].name);
+            COLORREF c = wsCopy[i].hasFocus ? wsCol :
+                         wsCopy[i].isDisplayed ? DimColor(wsCol, 0.85) :
+                         (strcmp(g_hoverId, hkey) == 0 ? wsCol : DimColor(wsCol, 0.50));
             DrawTextCell(hdc, g_fontBar, label, &wr, c, DT_CENTER);
             if (wsCopy[i].hasFocus) {
-                HPEN oldP = (HPEN)SelectObject(hdc, g_penAccent);
+                HPEN wsPen = CreatePen(PS_SOLID, 1, wsCol);
+                HPEN oldP = (HPEN)SelectObject(hdc, wsPen);
                 MoveToEx(hdc, wr.left + Px(3), h - Px(1), NULL);
                 LineTo(hdc, wr.right - Px(3), h - Px(1));
                 SelectObject(hdc, oldP);
+                DeleteObject(wsPen);
             }
         }
         lx = wr.right + Px(2);
@@ -1936,6 +1995,15 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
     g_rcCtrl.right = rx; g_rcCtrl.left = rx - ctrlW; g_rcCtrl.top = 0; g_rcCtrl.bottom = h;
     DrawTextCell(hdc, g_fontIcon, ctrlTxt, &g_rcCtrl, strcmp(g_hoverId, "ctrl") == 0 ? COL_CYAN : COL_ACCENT, DT_CENTER);
     rx = g_rcCtrl.left - Px(4);
+
+    // OpenDisplay toggle button (left-click toggles headless od-sender, right-click opens GUI)
+    g_odRunning = IsProcessRunningW(L"od-sender.exe");
+    const wchar_t* odTxt = L"OD";
+    int odW = MeasureTextW(hdc, g_fontBar, odTxt) + Px(8);
+    g_rcOpenDisplay.right = rx; g_rcOpenDisplay.left = rx - odW; g_rcOpenDisplay.top = 0; g_rcOpenDisplay.bottom = h;
+    DrawTextCell(hdc, g_fontBar, odTxt, &g_rcOpenDisplay,
+                 g_odRunning ? RGB(158, 206, 106) : (strcmp(g_hoverId, "od") == 0 ? COL_CYAN : COL_MUTED), DT_CENTER);
+    rx = g_rcOpenDisplay.left - Px(6);
 
     // Focus lock
     const wchar_t* lockTxt = lockedCopy ? L"\U0001F512" : L"\U0001F513";
@@ -2262,6 +2330,17 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 ToggleControl();
             } else if (strcmp(id, "apps") == 0) {
                 ToggleExpose();
+            } else if (strcmp(id, "od") == 0) {
+                wchar_t odExe[MAX_PATH];
+                if (IsProcessRunningW(L"od-sender.exe")) {
+                    KillProcessByNameW(L"od-sender.exe");
+                    g_odRunning = 0;
+                } else {
+                    wsprintfW(odExe, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\od-sender.exe", g_configDir);
+                    LaunchHidden(odExe, L"");
+                    g_odRunning = 1;
+                }
+                InvalidateRect(hwnd, NULL, FALSE);
             } else if (strcmp(id, "cpu") == 0) {
                 ToggleProcMon(0);
             } else if (strcmp(id, "mem") == 0) {
@@ -3431,15 +3510,16 @@ static void PositionExposeOnRight(void) {
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
     int waW = wa.right - wa.left;
     int waH = wa.bottom - wa.top;
-    int taskbarReserve = Px(56);
-    int availH = waH - taskbarReserve - Px(16);
-    if (availH < Px(260)) availH = Px(260);
-    int w = waW / 2 - Px(24);
+    int margin = Px(12);
+    int availH = waH - margin * 2;
+    if (availH < Px(260)) availH = waH;
+    int w = waW * 2 / 5;
     if (w < Px(360)) w = Px(360);
-    if (w > Px(520)) w = Px(520);
-    int h = availH < Px(600) ? availH : Px(600);
-    int x = wa.right - w - Px(12);
-    int y = wa.top + Px(8) + ((availH - h) > 0 ? (availH - h) / 2 : 0);
+    if (w > Px(560)) w = Px(560);
+    if (w > waW - margin * 2) w = waW - margin * 2;
+    int h = availH;
+    int x = wa.right - w - margin;
+    int y = wa.top + margin;
     SetWindowPos(g_hwndExpose, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
     LayoutExpose();
 }
