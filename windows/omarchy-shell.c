@@ -228,6 +228,13 @@ static COLORREF GetWorkspaceColor(const wchar_t* ws) {
     return COL_ACCENT;                                          // Default blue
 }
 
+static COLORREF BlendColor(COLORREF base, COLORREF tint, double alpha) {
+    int r = (int)(GetRValue(base) * (1.0 - alpha) + GetRValue(tint) * alpha + 0.5);
+    int g = (int)(GetGValue(base) * (1.0 - alpha) + GetGValue(tint) * alpha + 0.5);
+    int b = (int)(GetBValue(base) * (1.0 - alpha) + GetBValue(tint) * alpha + 0.5);
+    return RGB(r, g, b);
+}
+
 static COLORREF DimColor(COLORREF c, double factor) {
     int bgR = GetRValue(COL_BG), bgG = GetGValue(COL_BG), bgB = GetBValue(COL_BG);
     int r = (int)(bgR + (GetRValue(c) - bgR) * factor + 0.5);
@@ -2001,8 +2008,8 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
     DrawTextCell(hdc, g_fontIcon, ctrlTxt, &g_rcCtrl, strcmp(g_hoverId, "ctrl") == 0 ? COL_CYAN : COL_ACCENT, DT_CENTER);
     rx = g_rcCtrl.left - Px(4);
 
-    // OpenDisplay toggle button (left-click opens OpenDisplay GUI)
-    g_odRunning = IsProcessRunningW(L"od-sender.exe");
+    // OpenDisplay toggle button (left-click launches GUI or closes if running; right-click stops all OD)
+    g_odRunning = IsProcessRunningW(L"od-sender.exe") || IsProcessRunningW(L"OpenDisplay.exe");
     int odW = Px(22);
     g_rcOpenDisplay.right = rx; g_rcOpenDisplay.left = rx - odW; g_rcOpenDisplay.top = 0; g_rcOpenDisplay.bottom = h;
     {
@@ -2497,9 +2504,17 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             } else if (strcmp(id, "apps") == 0) {
                 ToggleExpose();
             } else if (strcmp(id, "od") == 0) {
-                wchar_t odGui[MAX_PATH];
-                wsprintfW(odGui, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\OpenDisplay.exe", g_configDir);
-                LaunchHidden(odGui, L"");
+                if (IsProcessRunningW(L"od-sender.exe") || IsProcessRunningW(L"OpenDisplay.exe")) {
+                    KillProcessByNameW(L"od-sender.exe");
+                    KillProcessByNameW(L"OpenDisplay.exe");
+                    g_odRunning = 0;
+                } else {
+                    wchar_t odGui[MAX_PATH];
+                    wsprintfW(odGui, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\OpenDisplay.exe", g_configDir);
+                    LaunchHidden(odGui, L"");
+                    g_odRunning = 1;
+                }
+                InvalidateRect(hwnd, NULL, FALSE);
             } else if (strcmp(id, "cpu") == 0) {
                 ToggleProcMon(0);
             } else if (strcmp(id, "mem") == 0) {
@@ -4123,16 +4138,17 @@ static void PaintExposeFullscreen(HWND hwnd, HDC hdcOut) {
 
             // Badge text
             wchar_t badge[40];
-            if (_wcsicmp(grp->name, L"scratch") == 0) wsprintfW(badge, L"Scratch");
+            int isScratch = (_wcsicmp(grp->name, L"scratch") == 0);
+            if (isScratch) wsprintfW(badge, L"Scratch");
             else wsprintfW(badge, L"WS %s", grp->name);
 
+            COLORREF wsCol = GetWorkspaceColor(grp->name);
             int bw = MeasureTextW(hdc, g_fontHead, badge) + Px(20);
             RECT brc = { cr.left + Px(12), cr.top + Px(8), cr.left + Px(12) + bw, cr.top + wsHdrH - Px(8) };
-            HBRUSH bBr = CreateSolidBrush(grp->hasFocus ? COL_ACCENT : (grp->isDisplayed ? COL_CYAN : COL_SEL));
+            HBRUSH bBr = CreateSolidBrush(wsCol);
             FillRect(hdc, &brc, bBr);
             DeleteObject(bBr);
-            DrawTextCell(hdc, g_fontHead, badge, &brc,
-                         (grp->hasFocus || grp->isDisplayed) ? COL_BG : COL_FG, DT_CENTER);
+            DrawTextCell(hdc, g_fontHead, badge, &brc, isScratch ? COL_FG : COL_BG, DT_CENTER);
 
             // Window count / state on right of workspace header
             wchar_t meta[48];
@@ -4319,7 +4335,22 @@ static LRESULT CALLBACK ExposeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 return TRUE;
             }
 
-            FillRect(dis->hDC, &dis->rcItem, sel ? g_brSel : g_brCard);
+            if (it->wsName[0]) {
+                int isScratch = (_wcsicmp(it->wsName, L"scratch") == 0);
+                COLORREF wsCol = GetWorkspaceColor(it->wsName);
+                COLORREF tileCol = isScratch
+                    ? (sel ? RGB(28, 36, 62) : RGB(15, 20, 38))
+                    : BlendColor(sel ? COL_SEL : COL_CARD, wsCol, sel ? 0.30 : 0.18);
+                HBRUSH tileBr = CreateSolidBrush(tileCol);
+                FillRect(dis->hDC, &dis->rcItem, tileBr);
+                DeleteObject(tileBr);
+                RECT accentBar = { dis->rcItem.left, dis->rcItem.top, dis->rcItem.left + Px(3), dis->rcItem.bottom };
+                HBRUSH accBr = CreateSolidBrush(isScratch ? COL_MUTED : wsCol);
+                FillRect(dis->hDC, &accentBar, accBr);
+                DeleteObject(accBr);
+            } else {
+                FillRect(dis->hDC, &dis->rcItem, sel ? g_brSel : g_brCard);
+            }
             int indent = (meta->rowType == 2) ? Px(20) : 0;
             if (meta->rowType == 2) {
                 RECT bar = { dis->rcItem.left + Px(10), dis->rcItem.top, dis->rcItem.left + Px(12), dis->rcItem.bottom };
@@ -4337,31 +4368,8 @@ static LRESULT CALLBACK ExposeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 SelectObject(dis->hDC, oldBr);
             }
 
-            int badgeReserve = 0;
-            if (it->wsName[0]) {
-                int isScratch = (_wcsicmp(it->wsName, L"scratch") == 0);
-                const wchar_t* bTxt = isScratch ? L"S" : it->wsName;
-                COLORREF wsCol = GetWorkspaceColor(it->wsName);
-                int bSz = Px(22);
-                int bx = dis->rcItem.right - bSz - Px(10);
-                int by = dis->rcItem.top + (dis->rcItem.bottom - dis->rcItem.top - bSz) / 2;
-                RECT br = { bx, by, bx + bSz, by + bSz };
-                HBRUSH bBr = CreateSolidBrush(wsCol);
-                FillRect(dis->hDC, &br, bBr);
-                DeleteObject(bBr);
-                if (isScratch) {
-                    HPEN oldP = (HPEN)SelectObject(dis->hDC, g_penBorder);
-                    HBRUSH oldBr = (HBRUSH)SelectObject(dis->hDC, GetStockObject(NULL_BRUSH));
-                    Rectangle(dis->hDC, br.left, br.top, br.right, br.bottom);
-                    SelectObject(dis->hDC, oldBr);
-                    SelectObject(dis->hDC, oldP);
-                }
-                DrawTextCell(dis->hDC, g_fontRowBold, bTxt, &br, isScratch ? COL_FG : COL_BG, DT_CENTER);
-                badgeReserve = bSz + Px(12);
-            }
-
             int tx = ix + iconSz + Px(10);
-            int right = dis->rcItem.right - Px(10) - badgeReserve;
+            int right = dis->rcItem.right - Px(10);
             RECT tr1 = { tx, dis->rcItem.top + Px(4), right, dis->rcItem.top + Px(23) };
             RECT tr2 = { tx, dis->rcItem.top + Px(22), right, dis->rcItem.top + Px(38) };
             DrawTextCell(dis->hDC, g_fontRowBold, it->title, &tr1, sel ? RGB(255,255,255) : COL_FG, DT_LEFT | DT_END_ELLIPSIS);
