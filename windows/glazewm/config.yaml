@@ -8,10 +8,10 @@
 
 general:
   startup_commands:
-    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --daemon'
+    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --daemon'
     - 'shell-exec %APPDATA%\AltSnap\AltSnap.exe'
   shutdown_commands:
-    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --stop'
+    - 'shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --stop'
   config_reload_commands: []
   focus_follows_cursor: true
   toggle_workspace_on_refocus: false
@@ -64,15 +64,25 @@ window_behavior:
 
 workspaces:
   - name: '1'
+    bind_to_monitor: 0
   - name: '2'
+    bind_to_monitor: 0
   - name: '3'
+    bind_to_monitor: 0
   - name: '4'
+    bind_to_monitor: 0
   - name: '5'
+    bind_to_monitor: 0
   - name: '6'
+    bind_to_monitor: 0
   - name: '7'
+    bind_to_monitor: 0
   - name: '8'
+    bind_to_monitor: 0
   - name: '9'
+    bind_to_monitor: 0
   - name: '10'
+    bind_to_monitor: 1
   - name: 'scratch'
 
 window_rules:
@@ -85,7 +95,7 @@ window_rules:
       - window_process: { equals: 'PowerToys' }
         window_class: { regex: 'HwndWrapper\[PowerToys\.PowerAccent.*?\]' }
       - window_process: { equals: 'Flow.Launcher' }
-      - window_process: { equals: 'omarchy-shell' }
+      - window_process: { equals: 'omalike-shell' }
       - window_process: { equals: 'control' }
       - window_process: { equals: 'expose' }
       - window_process: { equals: 'focus-lock' }
@@ -127,16 +137,16 @@ keybindings:
   - commands: ['close']
     bindings: ['lwin+q', 'lwin+w']
   - commands: ['shell-exec powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" force-close']
-    bindings: ['ctrl+shift+q']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-clipboard']
+    bindings: ['lwin+shift+q']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-clipboard']
     bindings: ['lwin+shift+v']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-emoji']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-emoji']
     bindings: ['lwin+ctrl+oem_period']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --ocr-clipboard']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --ocr-clipboard']
     bindings: ['lwin+shift+o']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --pin-clipboard']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --pin-clipboard']
     bindings: ['lwin+ctrl+i']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-battery']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-battery']
     bindings: ['lwin+ctrl+b']
 
   # Tiling / window state (Hyprland: J split, T float, F fullscreen, O pin/float, º maximize / Shift+º full fullscreen)
@@ -250,9 +260,9 @@ keybindings:
     bindings: ['lwin+tab']
   - commands: ['focus --prev-workspace']
     bindings: ['lwin+shift+tab']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-expose']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-expose']
     bindings: ['lwin+space', 'lwin+alt+tab']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-transparency']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-transparency']
     bindings: ['lwin+backspace']
 
   # Core launchers (Hyprland: RETURN, SHIFT+RETURN, F / SHIFT+B, SHIFT+F, SPACE)
@@ -260,21 +270,21 @@ keybindings:
     bindings: ['lwin+enter']
   - commands: ['shell-exec D:\Work\alacritty\target\release\tabacritty.exe -e wsl.exe --cd ~']
     bindings: ['lwin+shift+enter']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --launch-term ps-admin']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --launch-term ps-admin']
     bindings: ['lwin+ctrl+enter']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-term']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-term']
     bindings: ['lwin+alt+enter']
   - commands: ['shell-exec cmd /c start "" https://']
     bindings: ['lwin+f', 'lwin+shift+b']
   - commands: ['shell-exec explorer.exe']
     bindings: ['lwin+shift+f']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-taskbar']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-taskbar']
     bindings: ['lwin+b', 'lwin+shift+space']
 
   # Ported utilities from fedora/hyprland.lua (panels & actions)
   - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\focus-lock.exe prompt']
     bindings: ['lwin+ctrl+9']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 1']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --open-control 1']
     bindings: ['lwin+escape', 'lwin+ctrl+p', 'lwin+ctrl+7']
   - commands: ['shell-exec powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%USERPROFILE%\.config\omarchy-setup\actions.ps1" capture']
     bindings: ['lwin+ctrl+c']
@@ -288,7 +298,7 @@ keybindings:
     bindings: ['lwin+ctrl+r']
   - commands: ['shell-exec ms-settings:nightlight']
     bindings: ['lwin+ctrl+n']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --toggle-control']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --toggle-control']
     bindings: ['lwin+shift+o']
   - commands: ['shell-exec rundll32.exe user32.dll,LockWorkStation']
     bindings: ['lwin+ctrl+l']
@@ -302,9 +312,9 @@ keybindings:
     bindings: ['lwin+ctrl+a', 'lwin+ctrl+2']
   - commands: ['shell-exec ms-settings:bluetooth']
     bindings: ['lwin+ctrl+3']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 2']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --open-control 2']
     bindings: ['lwin+ctrl+d', 'lwin+ctrl+4']
-  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omarchy-shell.exe --open-control 3']
+  - commands: ['shell-exec %USERPROFILE%\.config\omarchy-setup\omalike-shell.exe --open-control 3']
     bindings: ['lwin+ctrl+f']
   - commands: ['shell-exec ms-settings:network']
     bindings: ['lwin+ctrl+w', 'lwin+ctrl+6']

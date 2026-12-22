@@ -212,6 +212,10 @@ static int g_barHeight = 24;
 
 static RECT g_rcMenu, g_rcApps, g_rcOpenDisplay, g_rcFocus, g_rcCtrl, g_rcTopCpu, g_rcTopMem, g_rcTopBat;
 static int g_odRunning = 0;
+static int g_odPrevRunning = 0;
+static HWND g_hwndSecBars[4] = {0};
+static int g_secBarCount = 0;
+static int g_lastMonCount = 0;
 
 static COLORREF GetWorkspaceColor(const wchar_t* ws) {
     if (!ws || !ws[0]) return COL_ACCENT;
@@ -2172,6 +2176,264 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
     DeleteDC(hdc);
 }
 
+static void SyncSecondaryBars(void);
+
+static void SyncOpenDisplayCursorState(void) {
+    int nowRunning = IsProcessRunningW(L"od-sender.exe") || IsProcessRunningW(L"OpenDisplay.exe");
+    g_odRunning = nowRunning;
+    if (nowRunning && !g_odPrevRunning) {
+        // Force Windows software cursor compositing (minimal trail) so cursor is visible on virtual displays
+        SystemParametersInfoW(SPI_SETMOUSETRAILS, 2, NULL, SPIF_SENDCHANGE);
+    } else if (!nowRunning && g_odPrevRunning) {
+        SystemParametersInfoW(SPI_SETMOUSETRAILS, 0, NULL, SPIF_SENDCHANGE);
+    }
+    g_odPrevRunning = nowRunning;
+}
+
+static void PositionSecondaryMonitor(int dir) {
+    // dir: 0=Left, 1=Right, 2=Above, 3=Below
+    int primW = GetSystemMetrics(SM_CXSCREEN);
+    int primH = GetSystemMetrics(SM_CYSCREEN);
+    DISPLAY_DEVICEW dd;
+    ZeroMemory(&dd, sizeof(dd));
+    dd.cb = sizeof(dd);
+    int changed = 0;
+    for (DWORD i = 0; EnumDisplayDevicesW(NULL, i, &dd, 0); i++) {
+        if ((dd.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP) && !(dd.StateFlags & DISPLAY_DEVICE_PRIMARY_DEVICE)) {
+            DEVMODEW dm;
+            ZeroMemory(&dm, sizeof(dm));
+            dm.dmSize = sizeof(dm);
+            if (EnumDisplaySettingsW(dd.DeviceName, ENUM_CURRENT_SETTINGS, &dm)) {
+                int sw = (int)dm.dmPelsWidth;
+                int sh = (int)dm.dmPelsHeight;
+                dm.dmFields = DM_POSITION;
+                if (dir == 0) { dm.dmPosition.x = -sw; dm.dmPosition.y = (primH - sh) / 2; }
+                else if (dir == 1) { dm.dmPosition.x = primW; dm.dmPosition.y = (primH - sh) / 2; }
+                else if (dir == 2) { dm.dmPosition.x = (primW - sw) / 2; dm.dmPosition.y = -sh; }
+                else { dm.dmPosition.x = (primW - sw) / 2; dm.dmPosition.y = primH; }
+                if (ChangeDisplaySettingsExW(dd.DeviceName, &dm, NULL, CDS_UPDATEREGISTRY | CDS_NORESET, NULL) == DISP_CHANGE_SUCCESSFUL) {
+                    changed = 1;
+                }
+            }
+        }
+        ZeroMemory(&dd, sizeof(dd));
+        dd.cb = sizeof(dd);
+    }
+    if (changed) {
+        ChangeDisplaySettingsExW(NULL, NULL, NULL, 0, NULL);
+        SyncSecondaryBars();
+    }
+}
+
+static void ShowOpenDisplayMenu(HWND hwnd) {
+    HMENU menu = CreatePopupMenu();
+    if (!menu) return;
+    AppendMenuW(menu, MF_STRING, 2101, g_odRunning ? L"Open OpenDisplay GUI" : L"Start OpenDisplay GUI");
+    if (g_odRunning) AppendMenuW(menu, MF_STRING, 2102, L"Stop OpenDisplay");
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING, 2103, L"Display Position: Left of Main");
+    AppendMenuW(menu, MF_STRING, 2104, L"Display Position: Right of Main");
+    AppendMenuW(menu, MF_STRING, 2105, L"Display Position: Above Main");
+    AppendMenuW(menu, MF_STRING, 2106, L"Display Position: Below Main");
+
+    RECT br; GetWindowRect(hwnd, &br);
+    int mx = br.left + g_rcOpenDisplay.left;
+    int my = br.bottom;
+    if (hwnd != g_hwndBar) {
+        POINT pt; GetCursorPos(&pt);
+        mx = pt.x; my = br.bottom;
+    }
+    SetForegroundWindow(hwnd);
+    UINT cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTALIGN, mx + Px(18), my, 0, hwnd, NULL);
+    DestroyMenu(menu);
+
+    if (cmd == 2101) {
+        wchar_t odGui[MAX_PATH];
+        wsprintfW(odGui, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\OpenDisplay.exe", g_configDir);
+        LaunchHidden(odGui, L"");
+        SystemParametersInfoW(SPI_SETMOUSETRAILS, 2, NULL, SPIF_SENDCHANGE);
+        g_odRunning = 1;
+        g_odPrevRunning = 1;
+        InvalidateRect(g_hwndBar, NULL, FALSE);
+    } else if (cmd == 2102) {
+        KillProcessByNameW(L"od-sender.exe");
+        KillProcessByNameW(L"OpenDisplay.exe");
+        SystemParametersInfoW(SPI_SETMOUSETRAILS, 0, NULL, SPIF_SENDCHANGE);
+        g_odRunning = 0;
+        g_odPrevRunning = 0;
+        InvalidateRect(g_hwndBar, NULL, FALSE);
+    } else if (cmd >= 2103 && cmd <= 2106) {
+        PositionSecondaryMonitor((int)(cmd - 2103));
+    }
+}
+
+static LRESULT CALLBACK SecBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC hdcOut = BeginPaint(hwnd, &ps);
+            RECT rc; GetClientRect(hwnd, &rc);
+            int w = rc.right, h = rc.bottom;
+            HDC hdc = CreateCompatibleDC(hdcOut);
+            HBITMAP bmp = CreateCompatibleBitmap(hdcOut, w, h);
+            HBITMAP oldBmp = (HBITMAP)SelectObject(hdc, bmp);
+            FillRect(hdc, &rc, g_brBg);
+
+            int lx = Px(10);
+            WorkspaceInfo wsCopy[MAX_WS];
+            int wsCount = 0;
+            wchar_t titleCopy[64] = {0};
+            EnterCriticalSection(&g_stateLock);
+            wsCount = g_wsCount;
+            if (wsCount > MAX_WS) wsCount = MAX_WS;
+            memcpy(wsCopy, g_ws, sizeof(WorkspaceInfo) * wsCount);
+            lstrcpynW(titleCopy, g_focusedTitle, 64);
+            LeaveCriticalSection(&g_stateLock);
+
+            for (int i = 0; i < wsCount; i++) {
+                const wchar_t* label = wsCopy[i].isScratch ? L"S" : wsCopy[i].name;
+                int tw = MeasureTextW(hdc, g_fontBar, label) + Px(12);
+                RECT wr = { lx, 0, lx + tw, h };
+                if (wsCopy[i].isScratch) {
+                    RECT pill = { wr.left + Px(2), Px(4), wr.right - Px(2), h - Px(4) };
+                    HBRUSH sBr = CreateSolidBrush(RGB(15, 20, 38));
+                    FillRect(hdc, &pill, sBr);
+                    DeleteObject(sBr);
+                    DrawTextCell(hdc, g_fontBar, label, &wr, wsCopy[i].hasFocus ? COL_CYAN : COL_FG, DT_CENTER);
+                } else {
+                    COLORREF wsCol = GetWorkspaceColor(wsCopy[i].name);
+                    COLORREF c = wsCopy[i].hasFocus ? wsCol : (wsCopy[i].isDisplayed ? DimColor(wsCol, 0.85) : DimColor(wsCol, 0.50));
+                    DrawTextCell(hdc, g_fontBar, label, &wr, c, DT_CENTER);
+                    if (wsCopy[i].hasFocus) {
+                        HPEN p = CreatePen(PS_SOLID, 1, wsCol);
+                        HPEN op = (HPEN)SelectObject(hdc, p);
+                        MoveToEx(hdc, wr.left + Px(3), h - Px(1), NULL);
+                        LineTo(hdc, wr.right - Px(3), h - Px(1));
+                        SelectObject(hdc, op);
+                        DeleteObject(p);
+                    }
+                }
+                lx = wr.right + Px(2);
+            }
+
+            // Right: Clock + OpenDisplay monitor icon
+            int rx = w - Px(10);
+            int odW = Px(18);
+            RECT odR = { rx - odW, 0, rx, h };
+            {
+                COLORREF odCol = g_odRunning ? RGB(158, 206, 106) : COL_MUTED;
+                HPEN odPen = CreatePen(PS_SOLID, 1, odCol);
+                HPEN oldP = (HPEN)SelectObject(hdc, odPen);
+                HBRUSH oldBr = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
+                int mw = Px(11), mh = Px(7);
+                int mx = odR.left + (odW - mw) / 2;
+                int my = (h - (mh + Px(2))) / 2;
+                Rectangle(hdc, mx, my, mx + mw, my + mh);
+                int cx = mx + mw / 2;
+                MoveToEx(hdc, cx, my + mh, NULL);
+                LineTo(hdc, cx, my + mh + Px(2));
+                MoveToEx(hdc, cx - Px(3), my + mh + Px(2), NULL);
+                LineTo(hdc, cx + Px(3) + 1, my + mh + Px(2));
+                SelectObject(hdc, oldBr);
+                SelectObject(hdc, oldP);
+                DeleteObject(odPen);
+            }
+            rx = odR.left - Px(8);
+
+            if (g_clockText[0]) {
+                int clkW = MeasureTextW(hdc, g_fontBar, g_clockText) + Px(6);
+                RECT clkR = { rx - clkW, 0, rx, h };
+                DrawTextCell(hdc, g_fontBar, g_clockText, &clkR, COL_CYAN, DT_RIGHT);
+                rx = clkR.left - Px(12);
+            }
+
+            if (titleCopy[0] && rx - lx > Px(60)) {
+                RECT tr = { lx + Px(10), 0, rx, h };
+                DrawTextCell(hdc, g_fontBar, titleCopy, &tr, COL_TITLE, DT_LEFT | DT_END_ELLIPSIS);
+            }
+
+            BitBlt(hdcOut, 0, 0, w, h, hdc, 0, 0, SRCCOPY);
+            SelectObject(hdc, oldBmp);
+            DeleteObject(bmp);
+            DeleteDC(hdc);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        case WM_LBUTTONDOWN: {
+            int x = (short)LOWORD(lp);
+            RECT rc; GetClientRect(hwnd, &rc);
+            if (x >= rc.right - Px(32)) {
+                ShowOpenDisplayMenu(hwnd);
+                return 0;
+            }
+            // Check workspace click
+            int lx = Px(10);
+            HDC hdc = GetDC(hwnd);
+            EnterCriticalSection(&g_stateLock);
+            for (int i = 0; i < g_wsCount; i++) {
+                const wchar_t* label = g_ws[i].isScratch ? L"S" : g_ws[i].name;
+                int tw = MeasureTextW(hdc, g_fontBar, label) + Px(12);
+                if (x >= lx && x < lx + tw) {
+                    char nm[32], cmd[96];
+                    WideCharToMultiByte(CP_UTF8, 0, g_ws[i].name, -1, nm, sizeof(nm), NULL, NULL);
+                    snprintf(cmd, sizeof(cmd), "command focus --workspace %s", nm);
+                    LeaveCriticalSection(&g_stateLock);
+                    ReleaseDC(hwnd, hdc);
+                    WsSendText(cmd);
+                    return 0;
+                }
+                lx += tw + Px(2);
+            }
+            LeaveCriticalSection(&g_stateLock);
+            ReleaseDC(hwnd, hdc);
+            return 0;
+        }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static BOOL CALLBACK EnumSecMonProc(HMONITOR hMon, HDC hdcMon, LPRECT lprcMon, LPARAM dwData) {
+    (void)hdcMon; (void)lprcMon; (void)dwData;
+    MONITORINFO mi; mi.cbSize = sizeof(mi);
+    if (GetMonitorInfoW(hMon, &mi) && !(mi.dwFlags & MONITORINFOF_PRIMARY)) {
+        if (g_secBarCount < 4) {
+            int x = mi.rcMonitor.left;
+            int y = mi.rcMonitor.top;
+            int w = mi.rcMonitor.right - mi.rcMonitor.left;
+            HWND hSec = CreateWindowExW(
+                WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+                L"OmalikeSecBarWnd", L"OmalikeSecBar",
+                WS_POPUP | WS_VISIBLE,
+                x, y, w, g_barHeight,
+                NULL, NULL, g_hInst, NULL);
+            if (hSec) g_hwndSecBars[g_secBarCount++] = hSec;
+        }
+    }
+    return TRUE;
+}
+
+static void SyncSecondaryBars(void) {
+    static int classReg = 0;
+    if (!classReg) {
+        WNDCLASSEXW wc = { sizeof(wc) };
+        wc.lpfnWndProc = SecBarProc;
+        wc.hInstance = g_hInst;
+        wc.lpszClassName = L"OmalikeSecBarWnd";
+        wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
+        RegisterClassExW(&wc);
+        classReg = 1;
+    }
+    for (int i = 0; i < g_secBarCount; i++) {
+        if (g_hwndSecBars[i]) DestroyWindow(g_hwndSecBars[i]);
+        g_hwndSecBars[i] = NULL;
+    }
+    g_secBarCount = 0;
+    g_lastMonCount = GetSystemMetrics(SM_CMONITORS);
+    if (g_lastMonCount > 1) {
+        EnumDisplayMonitors(NULL, NULL, EnumSecMonProc, 0);
+    }
+}
+
 static LRESULT CALLBACK ScratchWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CREATE: {
@@ -2329,7 +2591,13 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_TIMER:
             if (wp == TIMER_STATS) {
                 UpdateSystemStats();
+                SyncOpenDisplayCursorState();
+                int mc = GetSystemMetrics(SM_CMONITORS);
+                if (mc != g_lastMonCount) SyncSecondaryBars();
                 InvalidateRect(hwnd, NULL, FALSE);
+                for (int i = 0; i < g_secBarCount; i++) {
+                    if (g_hwndSecBars[i]) InvalidateRect(g_hwndSecBars[i], NULL, FALSE);
+                }
             } else if (wp == TIMER_HOTBAR) {
                 // Auto AC / Battery power plan (zero powercfg.exe subprocess!)
                 DWORD now = GetTickCount();
@@ -2447,6 +2715,7 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
         case WM_DISPLAYCHANGE:
             SetAppBarPos(hwnd);
+            SyncSecondaryBars();
             InvalidateRect(hwnd, NULL, FALSE);
             return 0;
 
@@ -2504,17 +2773,7 @@ static LRESULT CALLBACK TopBarProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             } else if (strcmp(id, "apps") == 0) {
                 ToggleExpose();
             } else if (strcmp(id, "od") == 0) {
-                if (IsProcessRunningW(L"od-sender.exe") || IsProcessRunningW(L"OpenDisplay.exe")) {
-                    KillProcessByNameW(L"od-sender.exe");
-                    KillProcessByNameW(L"OpenDisplay.exe");
-                    g_odRunning = 0;
-                } else {
-                    wchar_t odGui[MAX_PATH];
-                    wsprintfW(odGui, L"%s\\opendisplay\\od-sender-x86_64-pc-windows-msvc\\OpenDisplay.exe", g_configDir);
-                    LaunchHidden(odGui, L"");
-                    g_odRunning = 1;
-                }
-                InvalidateRect(hwnd, NULL, FALSE);
+                ShowOpenDisplayMenu(hwnd);
             } else if (strcmp(id, "cpu") == 0) {
                 ToggleProcMon(0);
             } else if (strcmp(id, "mem") == 0) {
