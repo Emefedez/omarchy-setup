@@ -3938,13 +3938,33 @@ static void LayoutExpose(void) {
     }
 }
 
+static void GetFocusedMonitorWorkArea(RECT* outWork, int* outIsPrimary) {
+    HMONITOR hm = NULL;
+    POINT pt;
+    if (GetCursorPos(&pt)) hm = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+    HWND fg = GetForegroundWindow();
+    if (fg && fg != g_hwndExpose && fg != g_hwndBar && fg != g_hwndScratch) {
+        HMONITOR hfg = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
+        if (hfg) hm = hfg;
+    }
+    MONITORINFO mi; mi.cbSize = sizeof(mi);
+    if (hm && GetMonitorInfoW(hm, &mi)) {
+        *outWork = mi.rcWork;
+        if (outIsPrimary) *outIsPrimary = (mi.dwFlags & MONITORINFOF_PRIMARY) != 0;
+        return;
+    }
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, outWork, 0);
+    if (outIsPrimary) *outIsPrimary = 1;
+}
+
 static void PositionExposeOnRight(void) {
     RECT wa;
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
+    int isPrim = 1;
+    GetFocusedMonitorWorkArea(&wa, &isPrim);
     int waW = wa.right - wa.left;
     int margin = Px(12);
     int taskbarReserve = Px(56);
-    int topY = (wa.top > g_barHeight ? wa.top : g_barHeight) + margin;
+    int topY = wa.top + (isPrim ? (wa.top < g_barHeight ? (g_barHeight - wa.top) : 0) : g_barHeight) + margin;
     int availH = wa.bottom - taskbarReserve - margin - topY;
     if (availH < Px(260)) availH = Px(260);
     int w = waW * 2 / 5;
@@ -3958,11 +3978,13 @@ static void PositionExposeOnRight(void) {
 
 static void PositionExposeFullscreen(void) {
     RECT wa;
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0);
+    int isPrim = 1;
+    GetFocusedMonitorWorkArea(&wa, &isPrim);
+    int topY = wa.top + (isPrim ? 0 : g_barHeight);
     int x = wa.left;
-    int y = wa.top;
+    int y = topY;
     int w = wa.right - wa.left;
-    int h = wa.bottom - wa.top;
+    int h = wa.bottom - topY;
     SetWindowPos(g_hwndExpose, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE);
     LayoutExpose();
 }
