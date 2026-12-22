@@ -2010,22 +2010,22 @@ static void PaintTopBar(HWND hwnd, HDC hdcOut) {
 
     // OpenDisplay toggle button (left-click launches GUI or closes if running; right-click stops all OD)
     g_odRunning = IsProcessRunningW(L"od-sender.exe") || IsProcessRunningW(L"OpenDisplay.exe");
-    int odW = Px(22);
+    int odW = Px(18);
     g_rcOpenDisplay.right = rx; g_rcOpenDisplay.left = rx - odW; g_rcOpenDisplay.top = 0; g_rcOpenDisplay.bottom = h;
     {
         COLORREF odCol = g_odRunning ? RGB(158, 206, 106) : (strcmp(g_hoverId, "od") == 0 ? COL_CYAN : COL_MUTED);
         HPEN odPen = CreatePen(PS_SOLID, 1, odCol);
         HPEN oldP = (HPEN)SelectObject(hdc, odPen);
         HBRUSH oldBr = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
-        int mx = g_rcOpenDisplay.left + (odW - Px(14)) / 2;
-        int my = (h - Px(12)) / 2;
-        int mw = Px(14), mh = Px(9);
+        int mw = Px(11), mh = Px(7);
+        int mx = g_rcOpenDisplay.left + (odW - mw) / 2;
+        int my = (h - (mh + Px(2))) / 2;
         Rectangle(hdc, mx, my, mx + mw, my + mh);
         int cx = mx + mw / 2;
         MoveToEx(hdc, cx, my + mh, NULL);
         LineTo(hdc, cx, my + mh + Px(2));
-        MoveToEx(hdc, cx - Px(4), my + mh + Px(2), NULL);
-        LineTo(hdc, cx + Px(4) + 1, my + mh + Px(2));
+        MoveToEx(hdc, cx - Px(3), my + mh + Px(2), NULL);
+        LineTo(hdc, cx + Px(3) + 1, my + mh + Px(2));
         SelectObject(hdc, oldBr);
         SelectObject(hdc, oldP);
         DeleteObject(odPen);
@@ -4339,15 +4339,11 @@ static LRESULT CALLBACK ExposeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 int isScratch = (_wcsicmp(it->wsName, L"scratch") == 0);
                 COLORREF wsCol = GetWorkspaceColor(it->wsName);
                 COLORREF tileCol = isScratch
-                    ? (sel ? RGB(28, 36, 62) : RGB(15, 20, 38))
-                    : BlendColor(sel ? COL_SEL : COL_CARD, wsCol, sel ? 0.30 : 0.18);
+                    ? (sel ? RGB(22, 28, 48) : RGB(12, 16, 30))
+                    : BlendColor(sel ? COL_SEL : COL_CARD, wsCol, sel ? 0.18 : 0.10);
                 HBRUSH tileBr = CreateSolidBrush(tileCol);
                 FillRect(dis->hDC, &dis->rcItem, tileBr);
                 DeleteObject(tileBr);
-                RECT accentBar = { dis->rcItem.left, dis->rcItem.top, dis->rcItem.left + Px(3), dis->rcItem.bottom };
-                HBRUSH accBr = CreateSolidBrush(isScratch ? COL_MUTED : wsCol);
-                FillRect(dis->hDC, &accentBar, accBr);
-                DeleteObject(accBr);
             } else {
                 FillRect(dis->hDC, &dis->rcItem, sel ? g_brSel : g_brCard);
             }
