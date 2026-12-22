@@ -204,6 +204,48 @@ namespace OmarchyExpose
             }
         }
 
+        private Color GetWorkspaceColor(string ws)
+        {
+            if (string.IsNullOrEmpty(ws)) return Accent;
+            if (ws.Equals("scratch", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb(15, 20, 38);
+            switch (ws)
+            {
+                case "1": return Color.FromArgb(158, 206, 106); // Green
+                case "2": return Color.FromArgb(247, 118, 142); // Red
+                case "3": return Color.FromArgb(224, 175, 104); // Yellow
+                case "4": return Color.FromArgb(255, 158, 100); // Orange
+                case "5": return Color.FromArgb(187, 154, 247); // Purple
+                case "6": return Color.FromArgb(125, 207, 255); // Cyan
+                case "7": return Color.FromArgb(115, 218, 202); // Teal
+                case "8": return Color.FromArgb(255, 122, 147); // Rose
+                case "9": return Color.FromArgb(157, 124, 216); // Lavender
+                default: return Accent;                         // Default blue
+            }
+        }
+
+        private string QueryGlaze(string args)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = GlazeCli,
+                    Arguments = args,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true,
+                    StandardOutputEncoding = Encoding.UTF8
+                };
+                using (var proc = Process.Start(psi))
+                {
+                    string output = proc.StandardOutput.ReadToEnd();
+                    proc.WaitForExit(1500);
+                    return output;
+                }
+            }
+            catch { return ""; }
+        }
+
         private void LoadWindows()
         {
             AllWins.Clear();
@@ -212,19 +254,29 @@ namespace OmarchyExpose
             {
                 if (File.Exists(GlazeCli))
                 {
-                    var psi = new ProcessStartInfo
+                    var idToWs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    string wsJson = QueryGlaze("query workspaces");
+                    if (!string.IsNullOrEmpty(wsJson))
                     {
-                        FileName = GlazeCli,
-                        Arguments = "query windows",
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        CreateNoWindow = true,
-                        StandardOutputEncoding = Encoding.UTF8
-                    };
-                    using (var proc = Process.Start(psi))
+                        var wsParts = Regex.Split(wsJson, "\"type\":\"workspace\"");
+                        for (int i = 1; i < wsParts.Length; i++)
+                        {
+                            var nameMatch = Regex.Match(wsParts[i], "\"name\":\"([^\"]+)\"");
+                            if (!nameMatch.Success) continue;
+                            string wsName = nameMatch.Groups[1].Value;
+                            foreach (Match winMatch in Regex.Matches(wsParts[i], "\"type\":\"window\"[^{}]*?\"id\":\"([^\"]+)\""))
+                                idToWs[winMatch.Groups[1].Value] = wsName;
+                            foreach (Match idMatch in Regex.Matches(wsParts[i], "\"id\":\"([^\"]+)\""))
+                            {
+                                string wid = idMatch.Groups[1].Value;
+                                if (!idToWs.ContainsKey(wid)) idToWs[wid] = wsName;
+                            }
+                        }
+                    }
+
+                    string json = QueryGlaze("query windows");
+                    if (!string.IsNullOrEmpty(json))
                     {
-                        string json = proc.StandardOutput.ReadToEnd();
-                        proc.WaitForExit(1500);
                         // Extract windows with lightweight regex to avoid external JSON deps
                         var matches = Regex.Matches(json, "\"id\":\"([^\"]+)\".*?\"handle\":(\\d+),\"title\":\"((?:\\\\.|[^\"])*)\",\"className\":\"[^\"]*\",\"processName\":\"((?:\\\\.|[^\"])*)\"");
                         foreach (Match m in matches)
@@ -242,8 +294,10 @@ namespace OmarchyExpose
                                 pname.Equals("expose", StringComparison.OrdinalIgnoreCase)) continue;
                             uint pid = 0;
                             Win32.GetWindowThreadProcessId(hwnd, out pid);
+                            string ws = idToWs.ContainsKey(id) ? idToWs[id] : "";
                             AllWins.Add(new WinItem
                             {
+                                Workspace = ws,
                                 Id = id,
                                 Hwnd = hwnd,
                                 Pid = (int)pid,
@@ -325,8 +379,34 @@ namespace OmarchyExpose
                     e.Graphics.FillEllipse(dotBrush, ix + Px(4), iy + Px(4), iconSize - Px(8), iconSize - Px(8));
             }
 
+            int badgeReserve = 0;
+            if (!string.IsNullOrEmpty(item.Workspace))
+            {
+                bool isScratch = item.Workspace.Equals("scratch", StringComparison.OrdinalIgnoreCase);
+                string badgeText = isScratch ? "S" : item.Workspace;
+                Color wsCol = GetWorkspaceColor(item.Workspace);
+                int bSize = Px(22);
+                int bx = e.Bounds.Right - bSize - Px(10);
+                int by = e.Bounds.Y + (e.Bounds.Height - bSize) / 2;
+                var bRect = new Rectangle(bx, by, bSize, bSize);
+                using (var bBrush = new SolidBrush(wsCol))
+                    e.Graphics.FillRectangle(bBrush, bRect);
+                if (isScratch)
+                {
+                    using (var pen = new Pen(Muted, 1))
+                        e.Graphics.DrawRectangle(pen, bRect.X, bRect.Y, bRect.Width - 1, bRect.Height - 1);
+                }
+                using (var bFont = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+                using (var bTextBrush = new SolidBrush(isScratch ? Fg : Bg))
+                {
+                    var bFmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                    e.Graphics.DrawString(badgeText, bFont, bTextBrush, bRect, bFmt);
+                }
+                badgeReserve = bSize + Px(14);
+            }
+
             int tx = ix + iconSize + Px(10);
-            int tw = Math.Max(40, e.Bounds.Width - tx - Px(10));
+            int tw = Math.Max(40, e.Bounds.Width - tx - Px(10) - badgeReserve);
             using (var nameFont = new Font("Segoe UI", 9.5f, FontStyle.Bold))
             using (var subFont = new Font("Segoe UI", 8.25f))
             using (var nameBrush = new SolidBrush(selected ? Color.White : Fg))

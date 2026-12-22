@@ -429,6 +429,33 @@ namespace OmarchyTopBar
             }
         }
 
+        private Color GetWorkspaceColor(string ws)
+        {
+            if (string.IsNullOrEmpty(ws)) return Accent;
+            if (ws.Equals("scratch", StringComparison.OrdinalIgnoreCase)) return Color.FromArgb(15, 20, 38);
+            switch (ws)
+            {
+                case "1": return Color.FromArgb(158, 206, 106); // Green
+                case "2": return Color.FromArgb(247, 118, 142); // Red
+                case "3": return Color.FromArgb(224, 175, 104); // Yellow
+                case "4": return Color.FromArgb(255, 158, 100); // Orange
+                case "5": return Color.FromArgb(187, 154, 247); // Purple
+                case "6": return Color.FromArgb(125, 207, 255); // Cyan
+                case "7": return Color.FromArgb(115, 218, 202); // Teal
+                case "8": return Color.FromArgb(255, 122, 147); // Rose
+                case "9": return Color.FromArgb(157, 124, 216); // Lavender
+                default: return Accent;                         // Default blue
+            }
+        }
+
+        private Color DimColor(Color c, double factor)
+        {
+            return Color.FromArgb(
+                (int)Math.Round(Bg.R + (c.R - Bg.R) * factor),
+                (int)Math.Round(Bg.G + (c.G - Bg.G) * factor),
+                (int)Math.Round(Bg.B + (c.B - Bg.B) * factor));
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -463,12 +490,15 @@ namespace OmarchyTopBar
                 Size wsSz = TextRenderer.MeasureText(g, ws.Name, BarFont);
                 var r = new Rectangle(lx, 0, wsSz.Width + Px(4), h);
                 ws.HitRect = r;
-                Color c = ws.HasFocus ? Accent : ws.IsDisplayed ? Fg : (HoverId == "ws:" + ws.Name ? TitleFg : Muted);
+                Color wsCol = GetWorkspaceColor(ws.Name);
+                Color c = ws.HasFocus ? wsCol
+                    : ws.IsDisplayed ? DimColor(wsCol, 0.85)
+                    : (HoverId == "ws:" + ws.Name ? wsCol : DimColor(wsCol, 0.5));
                 TextRenderer.DrawText(g, ws.Name, BarFont, r, c,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
                 if (ws.HasFocus)
                 {
-                    using (var pen = new Pen(Accent, Px(2)))
+                    using (var pen = new Pen(wsCol, Px(2)))
                         g.DrawLine(pen, r.Left + Px(2), h - Px(1), r.Right - Px(2), h - Px(1));
                 }
                 lx = r.Right + Px(2);
