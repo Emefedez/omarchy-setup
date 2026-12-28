@@ -90,6 +90,10 @@ window_rules:
       - window_process: { equals: 'expose' }
       - window_process: { equals: 'focus-lock' }
 
+  - commands: ['set-tiling']
+    match:
+      - window_process: { regex: 'Antigravity|FPilot' }
+
   - commands: ['set-floating']
     match:
       - window_process: { equals: 'Taskmgr' }
@@ -191,14 +195,14 @@ keybindings:
   - commands: ['move-workspace --direction down']
     bindings: ['lwin+alt+shift+down']
 
-  # Resize (Hyprland: SUPER+- / SUPER+=, plus Win+Alt+Arrows & resize mode on Win+R)
-  - commands: ['resize --width -4%']
+  # Resize (forces tiling out of maximized/fullscreen so "max big" windows shrink cleanly)
+  - commands: ['set-tiling', 'resize --width -4%']
     bindings: ['lwin+minus', 'lwin+alt+left']
-  - commands: ['resize --width +4%']
+  - commands: ['set-tiling', 'resize --width +4%']
     bindings: ['lwin+equal', 'lwin+alt+right']
-  - commands: ['resize --height -4%']
+  - commands: ['set-tiling', 'resize --height -4%']
     bindings: ['lwin+shift+minus', 'lwin+alt+up']
-  - commands: ['resize --height +4%']
+  - commands: ['set-tiling', 'resize --height +4%']
     bindings: ['lwin+shift+equal', 'lwin+alt+down']
   - commands: ['wm-enable-binding-mode --name resize']
     bindings: ['lwin+r']
