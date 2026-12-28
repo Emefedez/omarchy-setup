@@ -191,15 +191,15 @@ keybindings:
   - commands: ['move-workspace --direction down']
     bindings: ['lwin+alt+shift+down']
 
-  # Resize (Hyprland: SUPER+- / SUPER+=, plus resize mode on ALT+R)
+  # Resize (Hyprland: SUPER+- / SUPER+=, plus Win+Alt+Arrows & resize mode on Win+R)
   - commands: ['resize --width -4%']
-    bindings: ['lwin+minus']
+    bindings: ['lwin+minus', 'lwin+alt+left']
   - commands: ['resize --width +4%']
-    bindings: ['lwin+equal']
+    bindings: ['lwin+equal', 'lwin+alt+right']
   - commands: ['resize --height -4%']
-    bindings: ['lwin+shift+minus']
+    bindings: ['lwin+shift+minus', 'lwin+alt+up']
   - commands: ['resize --height +4%']
-    bindings: ['lwin+shift+equal']
+    bindings: ['lwin+shift+equal', 'lwin+alt+down']
   - commands: ['wm-enable-binding-mode --name resize']
     bindings: ['lwin+r']
 
