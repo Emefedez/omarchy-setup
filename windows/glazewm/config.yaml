@@ -20,7 +20,7 @@ general:
     enabled: true
     trigger: 'monitor_focus'
 
-  hide_method: 'cloak'
+  hide_method: 'hide'
   show_all_in_taskbar: false
 
 gaps:
